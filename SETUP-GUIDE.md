@@ -213,10 +213,15 @@ The dashboard can be installed as a real app on Android (about 65 KB, Android 7+
     notification and tap **Test sound**. If even that is silent, check that alarm volume is not
     zero and that Do Not Disturb is not blocking alarms. On Android 13+ the app asks for
     notification permission on first launch; if it was denied, it offers *Open settings*.
-  - On Xiaomi / Huawei / Samsung / Oppo phones, also set *Settings → Apps → Smile Food Admin →
-    Battery → Unrestricted* (or allow background activity / autostart). Avoid *Force stop* in
-    Settings — Android does not allow any app to restart after a force stop until it is opened
-    again. Opening the app once re-arms everything.
+  - **Keep it alive in the background:** on launch (v1.0.5) the app shows a *“Keep order alerts
+    running”* dialog → tap **Allow background** and allow it (or set *Settings → Apps → Smile
+    Food Admin → Battery → Unrestricted*); on Xiaomi / Huawei / Oppo / Vivo also tap **Autostart**
+    and enable Smile Food Admin. A 15-minute watchdog alarm restarts the watcher if the phone
+    stops it. Avoid *Force stop* in Settings — Android does not allow any app to restart after a
+    force stop until it is opened again. Opening the app once re-arms everything.
+  - If alerts still stop when the app is swiped away, check whether the permanent “Order alerts
+    are on” notification is still in the status bar — if it disappeared, the phone’s battery /
+    autostart settings are killing the background service.
   - The alert sends only order number, total, type and currency (no customer name/phone/address).
 - **iPhone:** APK files don’t install on iOS — open the admin link in Safari and use
   *Share → Add to Home Screen* instead.

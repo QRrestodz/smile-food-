@@ -47,10 +47,15 @@ in Supabase → **SQL Editor** → Run. Without this trigger no push is sent. Re
    the ongoing **“Order alerts are on”** notification in the status bar and tap **Test
    sound**. (If even the alarm test is silent, check that alarm volume is not zero and that
    Do Not Disturb is not blocking alarms.)
-4. For the most reliable delivery on Xiaomi / Huawei / Samsung / Oppo phones, also set
-   *Settings → Apps → Smile Food Admin → Battery → Unrestricted* (or “Allow background
-   activity” / “Autostart”). Android cannot wake an app that was **force-stopped** from
-   Settings → Force stop, so just avoid Force stop. Opening the app once re-arms everything.
+4. **v1.0.5 (stays alive when the app is closed):** on launch the app now shows a
+   *“Keep order alerts running”* dialog if the phone is still allowed to stop background apps:
+   **Allow background** opens the system “run in the background” prompt (allow it /
+   *Unrestricted*), **Autostart** opens the Xiaomi / Huawei / Oppo / Vivo / Samsung autostart
+   screen when available. Once allowed, the app confirms with a test alert. A repeating
+   15-minute watchdog alarm (`BootReceiver`) revives `OrderWatchService` if the phone stopped
+   it, and the service restarts after reboot / app update. Android cannot wake an app that was
+   **force-stopped** from Settings → Force stop, so avoid Force stop. Opening the app once
+   re-arms everything.
 
 The dashboard itself is the same live page — login, orders, menu, settings, colours, languages
 (EN / FR / AR) all stay in sync with the website. Nothing is stored on the phone except the login
@@ -84,7 +89,8 @@ admin-app/
 │   ├── MainActivity.java        WebView wrapper (print, external links, offline page, permission prompt)
 │   ├── OrderWatchService.java   foreground service: realtime connection + new-order notifications
 │   ├── MiniWs.java              minimal TLS WebSocket client (no third-party libraries)
-│   └── BootReceiver.java        restarts the watcher after reboot / app update
+│   ├── BootReceiver.java        restarts the watcher after reboot / app update + 15-min watchdog
+│   └── TestAlertReceiver.java   "Test sound" action on the ongoing notification
 ├── res/mipmap-*/ic_launcher.png launcher icons
 ├── res/drawable/ic_stat_smile.xml notification icon
 ├── tools/make-icons.ps1, icon-source.png icon generator

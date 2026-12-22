@@ -273,7 +273,19 @@ public class OrderWatchService extends Service {
         } catch (Exception e) {
             Log.w(TAG, "startForeground: " + e);
         }
+        BootReceiver.schedule(this);
         return START_STICKY;
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        // If the admin swipes the app from recent apps, keep the watcher alive and make sure
+        // the watchdog alarm is armed in case the phone stops the service.
+        try {
+            BootReceiver.schedule(this);
+        } catch (Exception ignore) {
+        }
+        super.onTaskRemoved(rootIntent);
     }
 
     @Override

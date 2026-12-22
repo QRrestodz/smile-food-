@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -13,6 +14,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
@@ -164,11 +166,100 @@ public class MainActivity extends Activity {
         }
         // Starts (or keeps) the background watcher. Harmless to call every time the app opens.
         OrderWatchService.start(this);
-        // One test alert after installing v1.0.4, so the admin can hear/feel that sound works.
-        if (OrderWatchService.hasNotificationPermission(this) && !sp.getBoolean("test_v3", false)) {
-            sp.edit().putBoolean("test_v3", true).apply();
+        BootReceiver.schedule(this);
+        // One test alert after installing v1.0.5, so the admin can hear/feel that sound works.
+        if (OrderWatchService.hasNotificationPermission(this) && !sp.getBoolean("test_v4", false)) {
+            sp.edit().putBoolean("test_v4", true).apply();
             OrderWatchService.postTestAlert(this);
         }
+        ensureBatteryExemption(sp);
+    }
+
+    /* ---------------- keep the background watcher alive ---------------- */
+
+    private boolean isIgnoringBattery() {
+        try {
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            return pm == null || pm.isIgnoringBatteryOptimizations(getPackageName());
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    private void ensureBatteryExemption(SharedPreferences sp) {
+        if (isIgnoringBattery()) {
+            sp.edit().putBoolean("batt_ok", true).apply();
+            return;
+        }
+        sp.edit().putBoolean("batt_ok", false).apply();
+        long now = System.currentTimeMillis();
+        long last = sp.getLong("batt_prompt", 0L);
+        if (now - last < 6L * 3600L * 1000L) return; // ask at most every 6 hours
+        sp.edit().putLong("batt_prompt", now).apply();
+        try {
+            new AlertDialog.Builder(this)
+                    .setTitle("Keep order alerts running")
+                    .setMessage("Your phone can stop background apps to save battery, which stops new-order " +
+                            "alerts when the app is closed.\n\nTap Allow background and choose Allow / " +
+                            "Unrestricted. On Xiaomi, Huawei, Oppo or Vivo also tap Autostart and turn " +
+                            "Smile Food Admin on.")
+                    .setPositiveButton("Allow background", new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface d, int w) { requestBatteryExemption(); }
+                    })
+                    .setNeutralButton("Autostart", new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface d, int w) { openAutostartSettings(); }
+                    })
+                    .setNegativeButton("Later", null)
+                    .show();
+        } catch (Exception ignore) {
+        }
+    }
+
+    private void requestBatteryExemption() {
+        try {
+            Intent i = new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+        } catch (Exception e) {
+            openAppDetailsSettings();
+        }
+    }
+
+    private void openAppDetailsSettings() {
+        try {
+            Intent i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception ignore) {
+        }
+    }
+
+    private void openAutostartSettings() {
+        String[][] list = {
+                {"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"},
+                {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
+                {"com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"},
+                {"com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"},
+                {"com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"},
+                {"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"},
+                {"com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"},
+                {"com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"},
+                {"com.samsung.android.sm_cn", "com.samsung.android.sm.ui.battery.BatteryActivity"}
+        };
+        for (String[] c : list) {
+            try {
+                Intent i = new Intent();
+                i.setComponent(new ComponentName(c[0], c[1]));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                if (i.resolveActivity(getPackageManager()) != null) {
+                    startActivity(i);
+                    return;
+                }
+            } catch (Exception ignore) {
+            }
+        }
+        openAppDetailsSettings();
     }
 
     private void showNotifSettingsDialog() {
@@ -206,13 +297,21 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        SharedPreferences sp = getSharedPreferences(OrderWatchService.PREFS, MODE_PRIVATE);
         // If the admin turned notifications on in Settings and came back, arm the alerts + test once.
         if (OrderWatchService.hasNotificationPermission(this)) {
-            SharedPreferences sp = getSharedPreferences(OrderWatchService.PREFS, MODE_PRIVATE);
-            if (!sp.getBoolean("test_v3", false)) {
-                sp.edit().putBoolean("test_v3", true).apply();
+            if (!sp.getBoolean("test_v4", false)) {
+                sp.edit().putBoolean("test_v4", true).apply();
                 OrderWatchService.start(this);
                 OrderWatchService.postTestAlert(this);
+            }
+            // Just came back from allowing background usage -> confirm with a test alert.
+            if (isIgnoringBattery() && !sp.getBoolean("batt_ok", false)) {
+                sp.edit().putBoolean("batt_ok", true).apply();
+                OrderWatchService.start(this);
+                OrderWatchService.postTestAlert(this);
+                Toast.makeText(this, "Background alerts enabled — you will get new orders when the app is closed.",
+                        Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -224,7 +323,7 @@ public class MainActivity extends Activity {
         boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
         if (granted) {
             OrderWatchService.start(this);
-            getSharedPreferences(OrderWatchService.PREFS, MODE_PRIVATE).edit().putBoolean("test_v3", true).apply();
+            getSharedPreferences(OrderWatchService.PREFS, MODE_PRIVATE).edit().putBoolean("test_v4", true).apply();
             OrderWatchService.postTestAlert(this);
             Toast.makeText(this, "Order alerts are on — new orders will ring even when the app is closed.",
                     Toast.LENGTH_LONG).show();
