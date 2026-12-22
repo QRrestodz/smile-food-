@@ -206,6 +206,11 @@ The dashboard can be installed as a real app on Android (about 65 KB, Android 7+
     (creates the trigger that broadcasts every new order). Safe to re-run.
   - When the app asks for notification permission, tap **Allow**. A quiet “Order alerts are on”
     notification stays in the status bar while the watcher runs (required by Android).
+  - Each new order plays the phone’s default notification sound and vibrates. After installing
+    version 1.0.3 the app posts one **“Order alerts are working”** test notification so you can
+    confirm the sound and vibration; if it is silent, check *Settings → Apps → Smile Food Admin →
+    Notifications → New orders* is not set to silent, and that the phone is not on silent / Do
+    Not Disturb.
   - On Xiaomi / Huawei / Samsung / Oppo phones, also set *Settings → Apps → Smile Food Admin →
     Battery → Unrestricted* (or allow background activity / autostart). Avoid *Force stop* in
     Settings — Android does not allow any app to restart after a force stop until it is opened

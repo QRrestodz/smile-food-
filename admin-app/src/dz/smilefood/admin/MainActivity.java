@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
@@ -153,6 +154,12 @@ public class MainActivity extends Activity {
         }
         // Starts (or keeps) the background watcher. Harmless to call every time the app opens.
         OrderWatchService.start(this);
+        // One test alert after installing v1.0.3, so the admin can hear/feel that sound works.
+        SharedPreferences sp = getSharedPreferences(OrderWatchService.PREFS, MODE_PRIVATE);
+        if (OrderWatchService.hasNotificationPermission(this) && !sp.getBoolean("test_v2", false)) {
+            sp.edit().putBoolean("test_v2", true).apply();
+            OrderWatchService.postTestAlert(this);
+        }
     }
 
     @Override
@@ -162,6 +169,8 @@ public class MainActivity extends Activity {
         boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
         if (granted) {
             OrderWatchService.start(this);
+            getSharedPreferences(OrderWatchService.PREFS, MODE_PRIVATE).edit().putBoolean("test_v2", true).apply();
+            OrderWatchService.postTestAlert(this);
             Toast.makeText(this, "Order alerts are on — new orders will ring even when the app is closed.",
                     Toast.LENGTH_LONG).show();
         } else {

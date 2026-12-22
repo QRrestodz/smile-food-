@@ -8,12 +8,16 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.provider.Settings;
 import android.util.Log;
 
 import org.json.JSONObject;
@@ -42,8 +46,11 @@ public class OrderWatchService extends Service {
     static final String PREFS = "sf_admin";
     private static final String TAG = "SmileWatch";
     private static final String CH_SERVICE = "sf_watch";
-    private static final String CH_ORDERS = "sf_orders";
+    // v2: a fresh channel id so the explicit sound + vibration settings take effect
+    // (Android never changes the importance/sound of an existing channel).
+    private static final String CH_ORDERS = "sf_orders_v2";
     private static final int ID_SERVICE = 7001;
+    private static final long[] VIBRATION_PATTERN = new long[]{0, 700, 250, 700, 250, 1100};
 
     private final Object lock = new Object();
     private volatile boolean running;
@@ -89,19 +96,39 @@ public class OrderWatchService extends Service {
             svc.setDescription("Keeps the connection to Smile Food open so new orders arrive instantly.");
             svc.setShowBadge(false);
             svc.setSound(null, null);
+            svc.enableVibration(false);
             nm.createNotificationChannel(svc);
 
+            // remove the old silent "New orders" channel from v1.0.2
+            try { nm.deleteNotificationChannel("sf_orders"); } catch (Exception ignore) {}
+
+            AudioAttributes attrs = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build();
+            Uri sound = alertSound();
             NotificationChannel ord = new NotificationChannel(CH_ORDERS, "New orders",
                     NotificationManager.IMPORTANCE_HIGH);
             ord.setDescription("Alerts for new orders: sound, vibration and a pop-up.");
+            if (sound != null) ord.setSound(sound, attrs);
             ord.enableVibration(true);
-            ord.setVibrationPattern(new long[]{0, 400, 200, 400});
+            ord.setVibrationPattern(VIBRATION_PATTERN);
             ord.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             ord.setShowBadge(true);
             nm.createNotificationChannel(ord);
         } catch (Exception e) {
             Log.w(TAG, "channels: " + e);
         }
+    }
+
+    /** The phone's default notification sound (never the silent channel of v1.0.2). */
+    static Uri alertSound() {
+        Uri u = null;
+        try { u = Settings.System.DEFAULT_NOTIFICATION_URI; } catch (Exception ignore) {}
+        if (u == null) {
+            try { u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION); } catch (Exception ignore) {}
+        }
+        return u;
     }
 
     /* ---------------- service lifecycle ---------------- */
@@ -318,18 +345,42 @@ public class OrderWatchService extends Service {
                     : "delivery".equalsIgnoreCase(type) ? "Delivery" : "";
             String title = "New order" + (num.isEmpty() ? "" : " #" + num);
             String body = fmtMoney(total) + " " + cur + (typeTxt.isEmpty() ? "" : " • " + typeTxt);
+            int id = 8000 + (num.isEmpty()
+                    ? (int) (System.currentTimeMillis() % 100000)
+                    : (num.hashCode() & 0x7FFFFFFF) % 100000);
+            showAlert(this, title, body, id);
+            Log.i(TAG, "notified order " + num);
+        } catch (Exception e) {
+            Log.w(TAG, "notify: " + e);
+        }
+    }
 
-            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+    /** Posts a test alert on the real "New orders" channel (used once after install). */
+    public static void postTestAlert(Context ctx) {
+        try {
+            if (!hasNotificationPermission(ctx)) return;
+            createChannels(ctx);
+            showAlert(ctx, "Order alerts are working",
+                    "This is how a new order will sound and vibrate.", 7999);
+        } catch (Exception e) {
+            Log.w(TAG, "test alert: " + e);
+        }
+    }
+
+    private static void showAlert(Context ctx, String title, String body, int id) {
+        try {
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
 
-            Intent open = new Intent(this, MainActivity.class);
+            Intent open = new Intent(ctx, MainActivity.class);
             open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            PendingIntent pi = PendingIntent.getActivity(this, 0, open,
+            PendingIntent pi = PendingIntent.getActivity(ctx, 0, open,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
+            Uri sound = alertSound();
             Notification.Builder b = Build.VERSION.SDK_INT >= 26
-                    ? new Notification.Builder(this, CH_ORDERS)
-                    : new Notification.Builder(this);
+                    ? new Notification.Builder(ctx, CH_ORDERS)
+                    : new Notification.Builder(ctx);
             b.setSmallIcon(R.drawable.ic_stat_smile)
                     .setContentTitle(title)
                     .setContentText(body)
@@ -338,19 +389,18 @@ public class OrderWatchService extends Service {
                     .setAutoCancel(true)
                     .setColor(0xFF92101F)
                     .setCategory(Notification.CATEGORY_MESSAGE)
+                    .setVisibility(Notification.VISIBILITY_PUBLIC)
                     .setShowWhen(true)
-                    .setWhen(System.currentTimeMillis());
+                    .setWhen(System.currentTimeMillis())
+                    .setVibrate(VIBRATION_PATTERN);
+            if (sound != null) b.setSound(sound);
             if (Build.VERSION.SDK_INT < 26) {
                 b.setPriority(Notification.PRIORITY_HIGH);
                 b.setDefaults(Notification.DEFAULT_ALL);
             }
-            int id = 8000 + (num.isEmpty()
-                    ? (int) (System.currentTimeMillis() % 100000)
-                    : (num.hashCode() & 0x7FFFFFFF) % 100000);
             nm.notify(id, b.build());
-            Log.i(TAG, "notified order " + num);
         } catch (Exception e) {
-            Log.w(TAG, "notify: " + e);
+            Log.w(TAG, "showAlert: " + e);
         }
     }
 

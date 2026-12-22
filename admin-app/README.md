@@ -5,8 +5,8 @@ A tiny (~77 KB) Android wrapper around the online admin dashboard
 
 **Download / install:** [`SmileFoodAdmin.apk`](SmileFoodAdmin.apk) — open it on the phone
 (allow “Install unknown apps” for the browser once), or scan this page's link.
-Requires **Android 7.0+** and internet. Permissions: internet, notifications, foreground
-service, start at boot (no location, contacts, storage or camera).
+Requires **Android 7.0+** and internet. Permissions: internet, notifications, vibration,
+foreground service, start at boot (no location, contacts, storage or camera).
 
 What the app adds on top of opening the site in a browser:
 
@@ -36,7 +36,15 @@ in Supabase → **SQL Editor** → Run. Without this trigger no push is sent. Re
 1. Install this update over the old app (same signing key → data kept), open it once.
 2. On Android 13+ tap **Allow** when asked about notifications (a toast confirms
    “Order alerts are on”).
-3. For the most reliable delivery on Xiaomi / Huawei / Samsung / Oppo phones, also set
+3. **v1.0.3 (sound + vibration):** the order alerts now use a fresh channel
+   (`sf_orders_v2`) with the phone's default notification sound and a vibration pattern,
+   and the app has the `VIBRATE` permission. The first time you open v1.0.3 it posts one
+   *“Order alerts are working”* test notification so you can check the sound and vibration;
+   if it is silent, check *Settings → Apps → Smile Food Admin → Notifications* that the
+   **New orders** channel is not set to silent, and that the phone is not in silent / Do Not
+   Disturb mode. (Android locks a channel's sound setting once created — that is why v1.0.3
+   uses a new channel id instead of editing the old one.)
+4. For the most reliable delivery on Xiaomi / Huawei / Samsung / Oppo phones, also set
    *Settings → Apps → Smile Food Admin → Battery → Unrestricted* (or “Allow background
    activity” / “Autostart”). Android cannot wake an app that was **force-stopped** from
    Settings → Force stop, so just avoid Force stop. Opening the app once re-arms everything.
