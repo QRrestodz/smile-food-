@@ -36,14 +36,17 @@ in Supabase → **SQL Editor** → Run. Without this trigger no push is sent. Re
 1. Install this update over the old app (same signing key → data kept), open it once.
 2. On Android 13+ tap **Allow** when asked about notifications (a toast confirms
    “Order alerts are on”).
-3. **v1.0.3 (sound + vibration):** the order alerts now use a fresh channel
-   (`sf_orders_v2`) with the phone's default notification sound and a vibration pattern,
-   and the app has the `VIBRATE` permission. The first time you open v1.0.3 it posts one
-   *“Order alerts are working”* test notification so you can check the sound and vibration;
-   if it is silent, check *Settings → Apps → Smile Food Admin → Notifications* that the
-   **New orders** channel is not set to silent, and that the phone is not in silent / Do Not
-   Disturb mode. (Android locks a channel's sound setting once created — that is why v1.0.3
-   uses a new channel id instead of editing the old one.)
+3. **v1.0.4 (reliable sound + vibration):** in addition to the system notification, every
+   new order (and the test alert) plays the phone's **alarm sound** through a direct
+   `MediaPlayer` on the alarm stream — so it is audible even when the ringer is on silent
+   or vibrate-only — and vibrates directly with `Vibrator` using a long ring pattern (the
+   `VIBRATE` permission was added in v1.0.3). It rings for 12 seconds or until the app is
+   opened. Opening the app the first time after updating prompts for notification
+   permission (Android 13+); if it is denied, a dialog offers *Open settings*. The first
+   launch also posts one *“Order alerts are working”* test alert. To test anytime, expand
+   the ongoing **“Order alerts are on”** notification in the status bar and tap **Test
+   sound**. (If even the alarm test is silent, check that alarm volume is not zero and that
+   Do Not Disturb is not blocking alarms.)
 4. For the most reliable delivery on Xiaomi / Huawei / Samsung / Oppo phones, also set
    *Settings → Apps → Smile Food Admin → Battery → Unrestricted* (or “Allow background
    activity” / “Autostart”). Android cannot wake an app that was **force-stopped** from

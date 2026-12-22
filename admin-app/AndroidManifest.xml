@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="dz.smilefood.admin"
-    android:versionCode="4"
-    android:versionName="1.0.3">
+    android:versionCode="5"
+    android:versionName="1.0.4">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
@@ -51,6 +51,10 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps a realtime connection to the restaurant server so the admin phone alerts instantly about new orders while the app is closed." />
         </service>
+
+        <receiver
+            android:name=".TestAlertReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".BootReceiver"

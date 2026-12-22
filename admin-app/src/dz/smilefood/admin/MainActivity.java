@@ -2,8 +2,10 @@ package dz.smilefood.admin;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -148,17 +150,70 @@ public class MainActivity extends Activity {
     /* ---------------- background new-order alerts ---------------- */
 
     private void setupOrderAlerts() {
+        OrderWatchService.stopAlertSound(); // opening the app stops any ringing alert
         OrderWatchService.createChannels(this);
+        SharedPreferences sp = getSharedPreferences(OrderWatchService.PREFS, MODE_PRIVATE);
         if (Build.VERSION.SDK_INT >= 33 && !OrderWatchService.hasNotificationPermission(this)) {
-            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+            boolean asked = sp.getBoolean("asked_notif", false);
+            if (!asked) {
+                sp.edit().putBoolean("asked_notif", true).apply();
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+            } else {
+                showNotifSettingsDialog();
+            }
         }
         // Starts (or keeps) the background watcher. Harmless to call every time the app opens.
         OrderWatchService.start(this);
-        // One test alert after installing v1.0.3, so the admin can hear/feel that sound works.
-        SharedPreferences sp = getSharedPreferences(OrderWatchService.PREFS, MODE_PRIVATE);
-        if (OrderWatchService.hasNotificationPermission(this) && !sp.getBoolean("test_v2", false)) {
-            sp.edit().putBoolean("test_v2", true).apply();
+        // One test alert after installing v1.0.4, so the admin can hear/feel that sound works.
+        if (OrderWatchService.hasNotificationPermission(this) && !sp.getBoolean("test_v3", false)) {
+            sp.edit().putBoolean("test_v3", true).apply();
             OrderWatchService.postTestAlert(this);
+        }
+    }
+
+    private void showNotifSettingsDialog() {
+        try {
+            new AlertDialog.Builder(this)
+                    .setTitle("Allow notifications")
+                    .setMessage("Notifications are turned off. Turn them on so the app can alert you with sound " +
+                            "and vibration when a new order arrives — even when the app is closed.")
+                    .setPositiveButton("Open settings", new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface d, int w) { openNotificationSettings(); }
+                    })
+                    .setNegativeButton("Not now", null)
+                    .show();
+        } catch (Exception ignore) {
+        }
+    }
+
+    private void openNotificationSettings() {
+        try {
+            Intent i = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception e) {
+            try {
+                Intent i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + getPackageName()));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Exception ignore) {
+            }
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // If the admin turned notifications on in Settings and came back, arm the alerts + test once.
+        if (OrderWatchService.hasNotificationPermission(this)) {
+            SharedPreferences sp = getSharedPreferences(OrderWatchService.PREFS, MODE_PRIVATE);
+            if (!sp.getBoolean("test_v3", false)) {
+                sp.edit().putBoolean("test_v3", true).apply();
+                OrderWatchService.start(this);
+                OrderWatchService.postTestAlert(this);
+            }
         }
     }
 
@@ -169,13 +224,12 @@ public class MainActivity extends Activity {
         boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
         if (granted) {
             OrderWatchService.start(this);
-            getSharedPreferences(OrderWatchService.PREFS, MODE_PRIVATE).edit().putBoolean("test_v2", true).apply();
+            getSharedPreferences(OrderWatchService.PREFS, MODE_PRIVATE).edit().putBoolean("test_v3", true).apply();
             OrderWatchService.postTestAlert(this);
             Toast.makeText(this, "Order alerts are on — new orders will ring even when the app is closed.",
                     Toast.LENGTH_LONG).show();
         } else {
-            Toast.makeText(this, "Notifications are off. Allow them in Settings > Apps > Smile Food Admin > Notifications.",
-                    Toast.LENGTH_LONG).show();
+            showNotifSettingsDialog();
         }
     }
 

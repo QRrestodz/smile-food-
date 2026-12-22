@@ -8,7 +8,10 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.graphics.drawable.Icon;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.media.MediaPlayer;
 import android.media.RingtoneManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -17,6 +20,9 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.provider.Settings;
 import android.util.Log;
 
@@ -50,7 +56,15 @@ public class OrderWatchService extends Service {
     // (Android never changes the importance/sound of an existing channel).
     private static final String CH_ORDERS = "sf_orders_v2";
     private static final int ID_SERVICE = 7001;
-    private static final long[] VIBRATION_PATTERN = new long[]{0, 700, 250, 700, 250, 1100};
+    private static final long[] VIBRATION_PATTERN =
+            new long[]{0, 800, 300, 800, 300, 1200, 400, 800, 300, 800, 300, 1200};
+
+    // Direct alarm-style ringtone + vibration, played in addition to the system notification.
+    // Uses the ALARM stream so it is heard even when the phone is on silent / vibrate-only.
+    private static final Object ALERT_LOCK = new Object();
+    private static MediaPlayer alertPlayer;
+    private static final Handler ALERT_HANDLER = new Handler(Looper.getMainLooper());
+    private static Runnable alertStopTask;
 
     private final Object lock = new Object();
     private volatile boolean running;
@@ -131,6 +145,91 @@ public class OrderWatchService extends Service {
         return u;
     }
 
+    /** The phone's alarm sound — audible even when the ringer is on silent / vibrate. */
+    static Uri alarmSound() {
+        Uri u = null;
+        try { u = Settings.System.DEFAULT_ALARM_ALERT_URI; } catch (Exception ignore) {}
+        if (u == null) {
+            try { u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM); } catch (Exception ignore) {}
+        }
+        if (u == null) u = alertSound();
+        return u;
+    }
+
+    static void playAlertSound(Context ctx) {
+        synchronized (ALERT_LOCK) {
+            try {
+                stopAlertSoundLocked();
+                final Uri sound = alarmSound();
+                if (sound == null) return;
+                boolean alarmVolume = true;
+                try {
+                    AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                    if (am != null && am.getStreamVolume(AudioManager.STREAM_ALARM) <= 0) alarmVolume = false;
+                } catch (Exception ignore) {}
+                AudioAttributes attrs = new AudioAttributes.Builder()
+                        .setUsage(alarmVolume ? AudioAttributes.USAGE_ALARM : AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build();
+                final MediaPlayer mp = new MediaPlayer();
+                mp.setAudioAttributes(attrs);
+                mp.setDataSource(ctx, sound);
+                mp.setLooping(true);
+                mp.prepare();
+                mp.start();
+                alertPlayer = mp;
+                alertStopTask = new Runnable() {
+                    @Override public void run() {
+                        synchronized (ALERT_LOCK) {
+                            if (alertPlayer == mp) stopAlertSoundLocked();
+                        }
+                    }
+                };
+                // ring for 12 seconds per order (or until the app is opened)
+                ALERT_HANDLER.postDelayed(alertStopTask, 12000);
+            } catch (Exception e) {
+                Log.w(TAG, "alert sound: " + e);
+            }
+        }
+    }
+
+    static void stopAlertSoundLocked() {
+        if (alertStopTask != null) {
+            try { ALERT_HANDLER.removeCallbacks(alertStopTask); } catch (Exception ignore) {}
+            alertStopTask = null;
+        }
+        if (alertPlayer != null) {
+            try { if (alertPlayer.isPlaying()) alertPlayer.stop(); } catch (Exception ignore) {}
+            try { alertPlayer.release(); } catch (Exception ignore) {}
+            alertPlayer = null;
+        }
+    }
+
+    public static void stopAlertSound() {
+        synchronized (ALERT_LOCK) { stopAlertSoundLocked(); }
+    }
+
+    @SuppressWarnings("deprecation")
+    static void vibrateAlert(Context ctx) {
+        try {
+            Vibrator v;
+            if (Build.VERSION.SDK_INT >= 31) {
+                VibratorManager vm = (VibratorManager) ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+                v = vm != null ? vm.getDefaultVibrator() : null;
+            } else {
+                v = (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
+            }
+            if (v == null || !v.hasVibrator()) return;
+            if (Build.VERSION.SDK_INT >= 26) {
+                v.vibrate(VibrationEffect.createWaveform(VIBRATION_PATTERN, -1));
+            } else {
+                v.vibrate(VIBRATION_PATTERN, -1);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "vibrate: " + e);
+        }
+    }
+
     /* ---------------- service lifecycle ---------------- */
 
     @Override
@@ -185,6 +284,7 @@ public class OrderWatchService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        stopAlertSound();
         if (handler != null) handler.removeCallbacksAndMessages(null);
         reconnectNow();
         closeSocket();
@@ -399,6 +499,10 @@ public class OrderWatchService extends Service {
                 b.setDefaults(Notification.DEFAULT_ALL);
             }
             nm.notify(id, b.build());
+            // Also ring (alarm stream, works on silent) and vibrate directly, so the alert is
+            // impossible to miss even if the notification channel was muted by the phone.
+            playAlertSound(ctx);
+            vibrateAlert(ctx);
         } catch (Exception e) {
             Log.w(TAG, "showAlert: " + e);
         }
@@ -420,6 +524,11 @@ public class OrderWatchService extends Service {
         open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pi = PendingIntent.getActivity(ctx, 1, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Intent test = new Intent(ctx, TestAlertReceiver.class);
+        PendingIntent testPi = PendingIntent.getBroadcast(ctx, 2, test,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification.Action testAction = new Notification.Action.Builder(
+                Icon.createWithResource(ctx, R.drawable.ic_stat_smile), "Test sound", testPi).build();
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(ctx, CH_SERVICE)
                 : new Notification.Builder(ctx);
@@ -427,6 +536,7 @@ public class OrderWatchService extends Service {
                 .setContentTitle("Smile Food Admin")
                 .setContentText("Order alerts are on — watching for new orders")
                 .setContentIntent(pi)
+                .addAction(testAction)
                 .setOngoing(true)
                 .setShowWhen(false)
                 .setCategory(Notification.CATEGORY_SERVICE)
