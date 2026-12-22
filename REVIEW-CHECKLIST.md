@@ -102,6 +102,16 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 - [ ] Tapping the file offers to install it (after allowing “Install unknown apps” once).
 - [ ] App icon = chef-hat emblem on cream; opens straight to the admin login (no address bar).
 - [ ] Log in → dashboard loads; orders arrive and the chime plays.
+- [ ] (New version 1.0.2) Re-download the APK and install it over the old app, open it once,
+      and tap **Allow** for notifications → toast “Order alerts are on…”; a permanent
+      “Order alerts are on — watching for new orders” notification appears in the status bar.
+- [ ] Supabase → SQL Editor → run `supabase/order-push.sql` once (creates the `trg_orders_push`
+      trigger on `orders`).
+- [ ] Background alert test: with the admin app **swiped away from recent apps** (closed), place a
+      test order from the customer site → within seconds the phone rings/vibrates and shows
+      “New order #SF-…” with the total and Delivery/Pickup; tapping it opens the admin app.
+- [ ] Reboot the phone (without opening the app) → place a test order → the notification still
+      arrives (BootReceiver restarts the watcher).
 - [ ] Print on an order → Android print dialog opens (printer or Save as PDF).
 - [ ] WhatsApp button opens WhatsApp with the customer chat; the map link opens Maps.
 - [ ] Turn on airplane mode → the app shows “No internet connection” + **Try again**; turning

@@ -1,20 +1,45 @@
 # Smile Food Admin — Android app (APK)
 
-A tiny (~150 KB) Android wrapper around the online admin dashboard
-(`https://qrrestodz.github.io/smile-food-/admin/`).
+A tiny (~77 KB) Android wrapper around the online admin dashboard
+(`https://qrrestodz.github.io/smile-food-/admin/`) with **background new-order alerts**.
 
 **Download / install:** [`SmileFoodAdmin.apk`](SmileFoodAdmin.apk) — open it on the phone
 (allow “Install unknown apps” for the browser once), or scan this page's link.
-Requires **Android 7.0+** and internet. No special permissions besides internet.
+Requires **Android 7.0+** and internet. Permissions: internet, notifications, foreground
+service, start at boot (no location, contacts, storage or camera).
 
 What the app adds on top of opening the site in a browser:
 
 - its own icon + launch screen (no address bar) — looks and feels like a native app
+- **New-order notifications even when the app is closed / swiped away** — the phone rings,
+  vibrates and shows a pop-up with the order number, total and delivery/pickup
 - **Print** opens Android's print dialog (printer or *Save as PDF*)
 - **WhatsApp** / Google Maps links open in the matching app
 - a friendly “No internet” page with a Try again button
 - works with the phone's back button
 - new-order chime is allowed to play without tapping first
+
+## Background new-order alerts
+
+How it works: a database trigger broadcasts each new order on a Supabase Realtime topic
+(`smilefood-orders-admin` — only order number, total, type and currency are sent, no customer
+details). The app runs a lightweight foreground service (`OrderWatchService`) that stays
+connected to that topic, so a new order arrives even when the app was swiped away or the phone
+was rebooted. The service shows a quiet permanent “Order alerts are on” notification while it
+runs (Android requires this for always-on background services).
+
+**One-time setup (required):** run [`../supabase/order-push.sql`](../supabase/order-push.sql) once
+in Supabase → **SQL Editor** → Run. Without this trigger no push is sent. Re-running is safe.
+
+**On the phone:**
+
+1. Install this update over the old app (same signing key → data kept), open it once.
+2. On Android 13+ tap **Allow** when asked about notifications (a toast confirms
+   “Order alerts are on”).
+3. For the most reliable delivery on Xiaomi / Huawei / Samsung / Oppo phones, also set
+   *Settings → Apps → Smile Food Admin → Battery → Unrestricted* (or “Allow background
+   activity” / “Autostart”). Android cannot wake an app that was **force-stopped** from
+   Settings → Force stop, so just avoid Force stop. Opening the app once re-arms everything.
 
 The dashboard itself is the same live page — login, orders, menu, settings, colours, languages
 (EN / FR / AR) all stay in sync with the website. Nothing is stored on the phone except the login
@@ -44,12 +69,21 @@ pwsh -File build.ps1            # -> SmileFoodAdmin.apk
 ```
 admin-app/
 ├── AndroidManifest.xml
-├── src/dz/smilefood/admin/MainActivity.java   WebView wrapper (print, external links, offline page)
-├── res/mipmap-*/ic_launcher.png                launcher icons
-├── tools/make-icons.ps1, icon-source.png       icon generator
-├── build.ps1                                   build + sign (aapt2, javac, d8, zipalign, apksigner)
-└── SmileFoodAdmin.apk                          built app (served at /smile-food-/admin-app/…)
+├── src/dz/smilefood/admin/
+│   ├── MainActivity.java        WebView wrapper (print, external links, offline page, permission prompt)
+│   ├── OrderWatchService.java   foreground service: realtime connection + new-order notifications
+│   ├── MiniWs.java              minimal TLS WebSocket client (no third-party libraries)
+│   └── BootReceiver.java        restarts the watcher after reboot / app update
+├── res/mipmap-*/ic_launcher.png launcher icons
+├── res/drawable/ic_stat_smile.xml notification icon
+├── tools/make-icons.ps1, icon-source.png icon generator
+├── build.ps1                    build + sign (aapt2, javac, d8, zipalign, apksigner)
+└── SmileFoodAdmin.apk           built app (served at /smile-food-/admin-app/…)
 ```
+
+The server side of the alerts is in `../supabase/order-push.sql` (trigger on `public.orders` →
+`realtime.send`). The Supabase URL and publishable key are duplicated in `OrderWatchService.java`
+— update them there too if the project ever changes.
 
 ## Updating the app
 

@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -36,12 +37,16 @@ import java.util.Locale;
  *  - window.print() support (Android print / Save as PDF)
  *  - external links (WhatsApp, Google Maps…) open in the matching app
  *  - a friendly offline page with Retry
+ *  - background new-order alerts: OrderWatchService keeps a realtime connection open
+ *    (even after the app is swiped away or the phone reboots) and posts a high-priority
+ *    notification with sound and vibration for every new order.
  */
 public class MainActivity extends Activity {
 
     private static final String START_URL = "https://qrrestodz.github.io/smile-food-/admin/";
     private static final String HOME_HOST = "qrrestodz.github.io";
     private static final String HOME_PREFIX = "https://qrrestodz.github.io/smile-food-/admin/";
+    private static final int REQ_NOTIF = 401;
 
     // Injected after every page load:
     //  - route window.print() to Android's print service
@@ -134,6 +139,34 @@ public class MainActivity extends Activity {
             web.restoreState(savedInstanceState);
         } else {
             web.loadUrl(START_URL);
+        }
+
+        setupOrderAlerts();
+    }
+
+    /* ---------------- background new-order alerts ---------------- */
+
+    private void setupOrderAlerts() {
+        OrderWatchService.createChannels(this);
+        if (Build.VERSION.SDK_INT >= 33 && !OrderWatchService.hasNotificationPermission(this)) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+        }
+        // Starts (or keeps) the background watcher. Harmless to call every time the app opens.
+        OrderWatchService.start(this);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQ_NOTIF) return;
+        boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        if (granted) {
+            OrderWatchService.start(this);
+            Toast.makeText(this, "Order alerts are on — new orders will ring even when the app is closed.",
+                    Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(this, "Notifications are off. Allow them in Settings > Apps > Smile Food Admin > Notifications.",
+                    Toast.LENGTH_LONG).show();
         }
     }
 

@@ -199,6 +199,18 @@ The dashboard can be installed as a real app on Android (about 65 KB, Android 7+
 - The app is the live dashboard wrapped in a full-screen shell (same updates as the website, no
   address bar). Printing opens Android’s print dialog (printer or *Save as PDF*); WhatsApp and
   Google Maps links open in their apps; there is a “No internet” page with *Try again*.
+- **Background new-order notifications:** the admin app keeps a connection open in the background,
+  so **new orders ring, vibrate and pop up even when the app is closed or swiped away** (and after
+  a phone reboot). The notification shows the order number, total and Delivery / Pickup.
+  - **Required one-time step:** in Supabase → **SQL Editor**, run `supabase/order-push.sql`
+    (creates the trigger that broadcasts every new order). Safe to re-run.
+  - When the app asks for notification permission, tap **Allow**. A quiet “Order alerts are on”
+    notification stays in the status bar while the watcher runs (required by Android).
+  - On Xiaomi / Huawei / Samsung / Oppo phones, also set *Settings → Apps → Smile Food Admin →
+    Battery → Unrestricted* (or allow background activity / autostart). Avoid *Force stop* in
+    Settings — Android does not allow any app to restart after a force stop until it is opened
+    again. Opening the app once re-arms everything.
+  - The alert sends only order number, total, type and currency (no customer name/phone/address).
 - **iPhone:** APK files don’t install on iOS — open the admin link in Safari and use
   *Share → Add to Home Screen* instead.
 - Source, build script and signing notes: `admin-app/README.md`. The signing key lives outside the

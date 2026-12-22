@@ -35,6 +35,7 @@ try {
   # 3. compile Java
   $classes = Join-Path $work 'classes'; New-Item -ItemType Directory -Force -Path $classes | Out-Null
   $javaFiles = @(Get-ChildItem src -Recurse -Filter *.java | ForEach-Object { $_.FullName })
+  $javaFiles += @(Get-ChildItem (Join-Path $work 'gen') -Recurse -Filter *.java | ForEach-Object { $_.FullName })
   & javac -encoding UTF-8 --release 11 -nowarn -classpath $androidJar -d $classes $javaFiles
   if ($LASTEXITCODE -ne 0) { throw 'javac failed' }
 

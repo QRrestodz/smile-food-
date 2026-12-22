@@ -664,3 +664,5 @@ grant execute on function public.track_order(text, text) to anon, authenticated;
 grant execute on function public.update_order_status(uuid, text, text) to authenticated;
 
 notify pgrst, 'reload schema';
+
+-- New-order push notifications for the Android admin app: also run supabase/order-push.sql.
