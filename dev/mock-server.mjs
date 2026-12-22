@@ -9,7 +9,8 @@
  *   node dev/mock-server.mjs            -> http://localhost:54321
  *   PORT=6000 node dev/mock-server.mjs
  *   MOCK_STATIC_ONLY=1 PORT=54322 node dev/mock-server.mjs
- *        -> serves the real site + real (empty) config.js, i.e. offline/WhatsApp mode
+ *        -> serves the real site with an EMPTY config.js, i.e. offline/WhatsApp mode
+ *           (the on-disk config.js is ignored, so this never touches the live database)
  *
  * Admin login: admin@smilefood.test / smilefood123
  * Data resets every time the server restarts.
@@ -23,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const PORT = Number(process.env.PORT || 54321);
-const STATIC_ONLY = process.env.MOCK_STATIC_ONLY === '1'; // serve the real (empty) config.js -> offline mode
+const STATIC_ONLY = process.env.MOCK_STATIC_ONLY === '1'; // serve an empty config.js -> offline mode
 const ANON_KEY = 'mock-anon-key';
 const ADMIN_EMAIL = 'admin@smilefood.test';
 const ADMIN_PASS = 'smilefood123';
@@ -422,9 +423,13 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 
 function serveStatic(req, res, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
-  if (url.pathname === '/config.js' && !STATIC_ONLY) {
-    const host = req.headers.host || ('localhost:' + PORT);
-    const js = 'window.SMILEFOOD_CONFIG = ' + JSON.stringify({ SUPABASE_URL: 'http://' + host, SUPABASE_ANON_KEY: ANON_KEY }) + ';\n';
+  if (url.pathname === '/config.js') {
+    // mock mode -> point at this local server; static-only mode -> empty config (offline behaviour)
+    // either way, ignore the real on-disk config.js so local tests never touch the live database
+    const cfg = STATIC_ONLY
+      ? { SUPABASE_URL: '', SUPABASE_ANON_KEY: '' }
+      : { SUPABASE_URL: 'http://' + (req.headers.host || ('localhost:' + PORT)), SUPABASE_ANON_KEY: ANON_KEY };
+    const js = 'window.SMILEFOOD_CONFIG = ' + JSON.stringify(cfg) + ';\n';
     return send(res, 200, js, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-store' });
   }
   let rel = decodeURIComponent(url.pathname);
@@ -458,7 +463,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 server.listen(PORT, () => {
-  if (STATIC_ONLY) { console.log('Smile Food static-only server (real config.js -> offline mode): http://localhost:' + PORT + '/'); return; }
+  if (STATIC_ONLY) { console.log('Smile Food static-only server (empty config.js -> offline mode): http://localhost:' + PORT + '/'); return; }
   console.log('Smile Food mock server running:');
   console.log('  Customer site : http://localhost:' + PORT + '/');
   console.log('  Admin         : http://localhost:' + PORT + '/admin/');

@@ -14,6 +14,6 @@
  * NEVER put the "service_role" / "secret" key in this file.
  * ===================================================================== */
 window.SMILEFOOD_CONFIG = {
-  SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: ""
+  SUPABASE_URL: "https://wktiaiowiwoiuyejqwgq.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_GitDCispBsVKYPPIljapCg_fnEehee7"
 };
