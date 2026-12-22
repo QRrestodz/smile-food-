@@ -190,6 +190,71 @@ h3{color:var(--cr)}
 .zt{margin:14px 0 0;font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
 .sheet .zo{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 0;padding:12px;border:1px solid var(--ln);text-transform:none;letter-spacing:0;font:500 14px var(--sans);color:var(--ink);cursor:pointer}
 .zo input{display:none}.zo b{color:var(--cr);white-space:nowrap}.zo:has(input:checked){border-color:var(--cr);background:rgba(146,16,31,.08)}
+/* ===== edit mode ===== */
+#edwrap{max-width:880px;margin:0 auto;padding:4px 14px 16px;text-align:center}
+#edt,#edtools button{border:1px solid var(--ln);background:var(--card);color:var(--ink);font:600 12px var(--sans);letter-spacing:.06em;padding:8px 14px;border-radius:2px;cursor:pointer}
+#edt{border-color:var(--cr);color:var(--cr)}
+#edtools{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-left:6px}
+#edtools[hidden]{display:none}
+.eadw{display:none}
+body.editing .eadw{display:block;padding:8px 0 2px}
+.ead{display:none;width:100%;justify-content:center;align-items:center;gap:8px;border:1px dashed var(--or);background:rgba(238,111,45,.08);color:var(--or);font:600 13px var(--sans);padding:10px;border-radius:2px;cursor:pointer}
+body.editing .ead{display:flex}
+body.editing .it,body.editing .sh,body.editing .sup span{cursor:pointer}
+body.editing .it:hover{background:rgba(245,184,0,.14);box-shadow:inset 0 0 0 1px var(--ye)}
+body.editing .sh:hover{box-shadow:inset 0 0 0 1px #ffe7b0}
+body.editing .sup span:hover{color:var(--cr);text-decoration:underline}
+body.editing .fab{display:none}
+body.editing .hint{color:var(--cr);font-weight:600}
+#eov .sheet{max-height:88vh}
+#eov label{display:block;margin:12px 0 0;font:600 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
+#eov input,#eov textarea{display:block;width:100%;margin-top:4px;background:var(--bg);border:1px solid var(--ln);color:var(--ink);padding:10px 11px;font:15px var(--sans);border-radius:2px}
+#eov input:focus,#eov textarea:focus{outline:2px solid var(--or)}
+#eov .eb{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+#eov .eb button{flex:1;min-width:110px;padding:12px 10px;border:1px solid var(--ln);background:var(--bg);color:var(--ink);font:600 14px var(--sans);cursor:pointer;border-radius:2px}
+#eov .eb .prim{background:var(--btn);border-color:var(--ye);color:#ffd23f}
+#eov .eb .danger{border-color:var(--cr);color:var(--cr)}
+#eov .zrow{display:grid;grid-template-columns:1fr 1fr 1fr 74px 34px;gap:6px;margin-top:8px;align-items:center}
+#eov .zrow input{margin:0;min-width:0}
+#eov .zrow button{border:1px solid var(--cr);background:none;color:var(--cr);cursor:pointer;border-radius:2px;padding:6px 0}
+@media (max-width:520px){#eov .zrow{grid-template-columns:1fr 1fr}}
+/* ===== cloud mode (online orders, tracking, sold out) ===== */
+.ldr{display:flex;justify-content:center;padding:90px 0}.ldr span{width:34px;height:34px;border-radius:50%;border:3px solid var(--ln);border-top-color:var(--cr);animation:sp1 .8s linear infinite}@keyframes sp1{to{transform:rotate(360deg)}}
+.pc.off{opacity:.55;cursor:not-allowed;border-style:dashed;background:var(--bg);color:var(--mu);font:700 13px var(--sans);letter-spacing:.04em}
+.pc.off:hover{transform:none;box-shadow:none}
+.wa.ord{border:0;cursor:pointer;font-family:var(--sans)}.wa.ord:disabled{opacity:.6;cursor:wait}
+.wa2{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;margin-top:8px;padding:10px;text-decoration:none;background:none;border:1px dashed #25d366;color:var(--ink);font:600 13px var(--sans);border-radius:2px;cursor:pointer}
+.wa2 svg{width:16px;height:16px;fill:#25d366}.wa2.lnk{border:none;color:var(--cr);text-decoration:underline;background:none}
+.okwrap{text-align:center;padding:4px 0 6px}
+.okic{width:64px;height:64px;margin:4px auto 10px;border-radius:50%;background:#25d366;color:#fff;font:700 34px/64px var(--sans)}
+.okno{font:600 13px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.okno b{display:block;margin-top:4px;font:700 26px var(--sans);letter-spacing:.02em;color:var(--cr)}
+.okmsg{font-size:14px;color:var(--mu);margin:10px 0 12px}
+.oktot{display:flex;justify-content:space-between;align-items:center;padding:12px 0;margin-bottom:12px;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);font:600 16px var(--sans)}.oktot b{color:var(--cr);font-size:20px}
+.trk{margin-top:14px;padding-top:12px;border-top:1px solid var(--ln)}
+.trk-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.trk-h b{font:700 20px var(--sans);color:var(--cr);direction:ltr}
+.trk-steps{list-style:none;margin:8px 0;padding:0}
+.trk-steps li{position:relative;padding:0 0 12px 30px;min-height:24px;font:500 14px var(--sans);color:var(--mu)}
+[dir=rtl] .trk-steps li{padding:0 30px 12px 0}
+.trk-steps li::before{content:"";position:absolute;left:6px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--ln);box-shadow:0 0 0 3px var(--card)}
+[dir=rtl] .trk-steps li::before{left:auto;right:6px}
+.trk-steps li::after{content:"";position:absolute;left:10px;top:19px;bottom:-3px;width:2px;background:var(--ln)}
+[dir=rtl] .trk-steps li::after{left:auto;right:10px}
+.trk-steps li:last-child::after{display:none}
+.trk-steps li.done{color:var(--ink)}.trk-steps li.done::before{background:var(--cr)}.trk-steps li.done::after{background:var(--cr)}
+.trk-steps li.cur{color:var(--cr);font-weight:700}.trk-steps li.cur::before{background:var(--ye);box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ye)}
+.trk-steps li small{display:block;font:400 11.5px var(--sans);color:var(--mu)}
+.trk-rej{padding:10px 12px;border:1px solid var(--cr);background:rgba(146,16,31,.06);color:var(--cr);border-radius:4px;font-size:14px;margin:8px 0}
+.trk-items{border-top:1px dashed var(--ln);margin-top:10px;padding-top:8px}
+.trk-it{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:13.5px}
+.trk-it small{display:block;color:var(--mu);font-size:12px}
+.trk-it b{white-space:nowrap;color:var(--cr)}
+.trk-tot{display:flex;justify-content:space-between;margin-top:6px;padding-top:8px;border-top:1px solid var(--ln);font:700 16px var(--sans)}.trk-tot b{color:var(--cr)}
+.trk-auto{margin:8px 0 0;text-align:center;font-size:11.5px;color:var(--mu)}
+.trk-msg{font-size:14px;margin:6px 0;color:var(--ink)}
+.wb.t{background:#fffdf9;color:#2a1a17;border:2px solid var(--cr)}
+.wb.t i{background:var(--cr);color:#ffd23f}
 </style>
 </head>
 <body>
@@ -214,7 +279,9 @@ h3{color:var(--cr)}
 <button class="fab" id="fab" hidden onclick="oc(true)"></button>
 <div class="ov" id="ov" hidden onclick="if(event.target===this)oc(false)"></div>
 </div>
+<script src="config.js"></script>
 <script>
+const CFG=(window.SMILEFOOD_CONFIG||{}),CLOUD_ON=!!(CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY);
 const T={tom:['Tomato sauce','Sauce tomate','صلصة الطماطم'],ched:['cheddar','cheddar','شيدر'],ol:['olive','olives','زيتون'],anch:['anchovies','anchois','أنشوجة'],veg:['vegetables','légumes','خضار'],mush:['mushroom','champignons','فطر'],chk:['chicken','poulet','دجاج'],smk:['smoked chicken','poulet fumé','دجاج مدخّن'],mrg:['merguez','merguez','نقانق المرقاز'],tuna:['tuna','thon','تونة'],mince:['minced meat','viande hachée','لحم مفروم'],egg:['eggs','œufs','بيض'],m3:['3 meats','3 viandes','ثلاثة أنواع من اللحوم'],c3:['3 cheeses','3 fromages','ثلاثة أنواع من الجبن'],rice:['rice','riz','أرز'],corn:['corn','maïs','ذرة'],tmt:['tomato','tomate','طماطم'],peas:['peas','petits pois','بازلاء'],mayo:['mayonnaise','mayonnaise','مايونيز'],fus:['fusilli pasta','pâtes fusilli','معكرونة فوزيلي'],cher:['cherry tomato','tomates cerises','طماطم كرزية'],gher:['gherkins','cornichons','مخلل الخيار'],bol:['black olives','olives noires','زيتون أسود'],ch:['cheese','fromage','جبن'],rom:['romaine lettuce','laitue romaine','خس روماني'],bread:['bread','pain','خبز'],single:['(single size)','(taille unique)','(مقاس واحد)'],
 meat:['Meat','Viande','لحم'],ws:['White sauce','Sauce blanche','صلصة بيضاء'],cheeses:['Cheeses','Fromages','جبن'],cs:['Cheeses (cheddar, rouge, gruyère)','Fromages (cheddar, rouge, gruyère)','جبن (شيدر، أحمر، غرويير)'],cso:['Cheese sauce','Sauce fromagère','صلصة الجبن'],egs:['Egg','Œuf','بيضة'],gr:['Gratinée','Gratinée','تغطية بالجبن المذوّب'],red:['Red cheese','Fromage rouge','جبن أحمر'],gru:['Gruyère cheese','Gruyère','جبن غرويير'],cam:['Camembert cheese','Camembert','جبن كامومبير'],sal:['Salad','Salade','سلطة'],fr:['Fries','Frites','بطاطا مقلية'],ri:['Rice','Riz','أرز'],mi:['Minced meat','Viande hachée','لحم مفروم']};
 const U={en:{pr:'Price',su:'Supplements',sd:'Sides',cur:'DA',tag:'Good food, made with a smile',hero:'Browse our menu, then call us to order.',ft:'Prices in Algerian dinars (DA). To order, call 0673455742 or 0799917014.',call:'Call to order'},
@@ -242,7 +309,7 @@ const C=[
 Object.assign(U.en,{hero:'Choose your dishes and send your order on WhatsApp, or call us.',ft:'Prices in Algerian dinars (DA). Order on WhatsApp or call 0673455742 / 0799917014.',add:'Tap a price to add the dish to your order',view:'View order',title:'Your order',name:'Your name',del:'Delivery',pick:'Pick-up',addr:'Add your exact delivery address',notes:'Notes (supplements, sauces, allergies…)',total:'Total',fee:'Delivery fee not included.',send:'Send order on WhatsApp',empty:'Your order is empty. Tap a price on the menu to add a dish.',req:'Please enter your name.',reqA:'Please add your exact delivery address.',msg:'New order',nt:'Notes',close:'Close',sub:'Subtotal',feeL:'Delivery fee',feeTbc:'confirmed by the restaurant',feeAsk:'Share your location to calculate the delivery fee.',far:'Your location is outside our delivery area. Please call us.',free:'Free',grand:'Total with delivery',est:'estimated',locb:'Share my location',locok:'Location saved',locE:'Could not get your location. Please type your address.',locL:'Location',dist:'Distance',find:'Find us',openM:'Open in Google Maps',dirs:'Get directions',tel:'Phone number',reqP:'Please enter a valid Algerian mobile number (e.g. 0555 12 34 56).'});
 Object.assign(U.fr,{hero:'Composez votre commande et envoyez-la sur WhatsApp, ou appelez-nous.',ft:'Prix en dinars algériens (DA). Commandez sur WhatsApp ou appelez le 0673455742 / 0799917014.',add:'Touchez un prix pour ajouter le plat à votre commande',view:'Voir ma commande',title:'Votre commande',name:'Votre nom',del:'Livraison',pick:'À emporter',addr:'Ajoutez votre adresse de livraison exacte',notes:'Remarques (suppléments, sauces, allergies…)',total:'Total',fee:'Frais de livraison non inclus.',send:'Envoyer la commande sur WhatsApp',empty:'Votre commande est vide. Touchez un prix sur la carte pour ajouter un plat.',req:'Veuillez indiquer votre nom.',reqA:'Veuillez indiquer votre adresse de livraison exacte.',msg:'Nouvelle commande',nt:'Remarques',close:'Fermer',sub:'Sous-total',feeL:'Frais de livraison',feeTbc:'confirmés par le restaurant',feeAsk:'Partagez votre position pour calculer les frais de livraison.',far:'Votre position est hors de notre zone de livraison. Appelez-nous.',free:'Offerts',grand:'Total avec livraison',est:'estimés',locb:'Partager ma position',locok:'Position enregistrée',locE:'Impossible d’obtenir votre position. Saisissez votre adresse.',locL:'Position',dist:'Distance',find:'Nous trouver',openM:'Ouvrir dans Google Maps',dirs:'Itinéraire',tel:'Numéro de téléphone',reqP:'Veuillez saisir un numéro mobile algérien valide (ex. 0555 12 34 56).'});
 Object.assign(U.ar,{hero:'اختاروا أطباقكم وأرسلوا طلبكم عبر واتساب، أو اتصلوا بنا.',ft:'الأسعار بالدينار الجزائري (دج). للطلب عبر واتساب أو الاتصال: 0673455742 / 0799917014.',add:'اضغطوا على السعر لإضافة الصنف إلى طلبكم',view:'عرض الطلب',title:'طلبكم',name:'الاسم',del:'توصيل',pick:'استلام من المطعم',addr:'أضيفوا عنوان التوصيل بدقة',notes:'ملاحظات (إضافات، صلصات، حساسية…)',total:'المجموع',fee:'لا تشمل رسوم التوصيل.',send:'إرسال الطلب عبر واتساب',empty:'طلبكم فارغ. اضغطوا على سعر أي صنف في القائمة لإضافته.',req:'يرجى إدخال الاسم.',reqA:'يرجى إدخال عنوان التوصيل بدقة.',msg:'طلب جديد',nt:'ملاحظات',close:'إغلاق',sub:'مجموع الطلب',feeL:'رسوم التوصيل',feeTbc:'يؤكدها المطعم',feeAsk:'شاركوا موقعكم لحساب رسوم التوصيل.',far:'موقعكم خارج منطقة التوصيل. يرجى الاتصال بنا.',free:'مجاني',grand:'المجموع مع التوصيل',est:'تقديرية',locb:'مشاركة موقعي',locok:'تم حفظ الموقع',locE:'تعذّر تحديد موقعكم. يرجى كتابة العنوان.',locL:'الموقع',dist:'المسافة',find:'موقعنا',openM:'افتح في خرائط جوجل',dirs:'الاتجاهات',tel:'رقم الهاتف',reqP:'يرجى إدخال رقم هاتف جزائري صالح (مثال: 0555 12 34 56).'});
-const WA='213781673388',WI='<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.600 15.100L2 22l5-1.300A10 10 0 1012 2zm5.200 14.200c-.2.600-1.300 1.200-1.800 1.200-.5.100-1.100.1-1.800-.1-.4-.1-1-.3-1.700-.6-3-1.300-5-4.300-5.100-4.500-.1-.2-1.200-1.600-1.200-3s.7-2.100 1-2.400c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.100 1.500 1.800 1 .9 1.900 1.200 2.200 1.300.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.900.9c.3.1.5.2.5.3.1.2.1.7-.1 1.300z"/></svg>';
+let WA='213781673388',WI='<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.600 15.100L2 22l5-1.300A10 10 0 1012 2zm5.200 14.200c-.2.600-1.300 1.200-1.800 1.200-.5.100-1.100.1-1.800-.1-.4-.1-1-.3-1.700-.6-3-1.300-5-4.300-5.100-4.500-.1-.2-1.200-1.600-1.200-3s.7-2.100 1-2.400c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.100 1.500 1.800 1 .9 1.900 1.200 2.200 1.300.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.900.9c.3.1.5.2.5.3.1.2.1.7-.1 1.300z"/></svg>';
 const cart={},F={n:'',p:'',t:'d',a:'',o:'',loc:null,le:'',lb:0,z:''};
 const nm=x=>x.replace(/[\s.\-()]/g,'').replace(/^(\+|00)?213/,'0'),okp=()=>/^0[567]\d{8}$/.test(nm(F.p));let E='';
 const gl=a=>Array.isArray(a)?a[['en','fr','ar'].indexOf(L)]:a;
@@ -258,7 +325,7 @@ function tg(r,i){const cur=act[r];if(!cur||!cart[cur])return;const[k,ss]=cur.spl
 function cls(r){delete act[r];upd()}
 function sph(r){const u=U[L],lk=act[r],[k,ss]=lk.split('|'),d=+k.split('.')[3],c=C[+k.split('.')[0]],on=ss?ss.split(',').map(Number):[];
 return `<div class="sph"><span>${c.sd?u.spd:u.spt}</span><button class="sdn" onclick="cls('${r}')">${u.done}</button></div><div class="scs">${c.s.map((e,i)=>`<button class="sc${on.includes(i)?' on':''}" onclick="tg('${r}',${i})"><span>${tr(e[0])}</span><b>+${sprice(e[1],d)} ${u.cur}</b></button>`).join('')}</div>`}
-function oc(v){ov.hidden=!v;document.body.style.overflow=v?'hidden':'';if(v){E='';rc()}}
+function oc(v){ov.hidden=!v;document.body.style.overflow=v?'hidden':'';if(v){E='';CLOUD.view='cart';CLOUD.done=null;rc()}else{CLOUD.view='cart';CLOUD.done=null;if(CLOUD.tt){clearInterval(CLOUD.tt);CLOUD.tt=null}}}
 function link(){const u=U[L],ks=Object.keys(cart),q=quote(),S=tot(),ok=q.state==='ok';
 const ln=ks.map(k=>{const i=info(k),n=cart[k];return `• ${n} × ${i.name}${i.lab?` (${i.lab})`:''}${i.sup.length?` (+ ${i.sup.join(', ')})`:''} — ${i.price*n} ${u.cur}`}).join('\n');
 const A=[`*Smile Food — ${u.msg}*`,'',ln,'',`${u.sub}: ${S} ${u.cur}`];
@@ -269,13 +336,13 @@ if(F.o.trim())A.push(`${u.nt}: ${F.o.trim()}`);
 return 'https://wa.me/'+WA+'?text='+encodeURIComponent(A.join('\n'))}
 function sl(){const a=document.getElementById('wa');if(a)a.href=link()}
 function chk(){const u=U[L];if(!F.n.trim()){E=u.req;rc();return false}if(!okp()){E=u.reqP;rc();return false}if(F.t==='d'&&!F.a.trim()&&!F.loc){E=u.reqA;rc();return false}if(F.t==='d'&&!F.z){E=u.reqZ;rc();return false}return true}
-function rc(){const u=U[L],ks=Object.keys(cart);let h=`<div class="sheet" role="dialog" aria-modal="true"><div class="shh"><div class="stl gt">${u.title}</div><button class="x" onclick="oc(false)" aria-label="${u.close}">✕</button></div>`;
+function rc(){if(CLOUD.view==='done'&&CLOUD.done){ov.innerHTML=cloudDone();return}if(CLOUD.view==='track'){cloudTrackRender();return}const u=U[L],ks=Object.keys(cart);let h=`<div class="sheet" role="dialog" aria-modal="true"><div class="shh"><div class="stl gt">${u.title}</div><button class="x" onclick="oc(false)" aria-label="${u.close}">✕</button></div>`;
 if(!ks.length)h+=`<p class="empty">${u.empty}</p>`;else{
 h+=ks.map(k=>{const i=info(k),q=cart[k];return `<div class="cr"><div class="cn">${i.name}${i.lab?` <small>(${i.lab})</small>`:''}${i.sup.length?`<em>+ ${i.sup.join(' · ')}</em>`:''}<span>${i.price} ${u.cur}</span></div><div class="qt"><button onclick="chg('${k}',-1)" aria-label="−">−</button><b>${q}</b><button onclick="chg('${k}',1)" aria-label="+">+</button></div><div class="cl2">${i.price*q}</div></div>`}).join('');
 h+=`<label>${u.name}<input value="${esc(F.n)}" oninput="F.n=this.value;sl()" autocomplete="name"></label><label>${u.tel}<input type="tel" inputmode="tel" dir="ltr" value="${esc(F.p)}" oninput="F.p=this.value;sl()" autocomplete="tel" placeholder="05 55 12 34 56"></label><div class="seg"><label><input type="radio" name="ty" ${F.t==='d'?'checked':''} onchange="F.t='d';rc()">${u.del}</label><label><input type="radio" name="ty" ${F.t==='p'?'checked':''} onchange="F.t='p';rc()">${u.pick}</label></div>`;
 if(F.t==='d')h+=`<div class="zt">${u.zl}</div><div class="zs">${ZONES.map(z=>`<label class="zo"><input type="radio" name="zn" ${F.z===z.id?'checked':''} onchange="F.z='${z.id}';rc()"><span>${gl(z.name)}</span><b>${z.fee} ${u.cur}</b></label>`).join('')}</div>`;
 if(F.t==='d')h+=`<label>${u.addr}<input value="${esc(F.a)}" oninput="F.a=this.value;sl()" autocomplete="street-address"></label>`+locui();
-h+=`<label>${u.notes}<textarea rows="3" oninput="F.o=this.value;sl()">${esc(F.o)}</textarea></label>${totals()}${E?`<p class="er">${E}</p>`:''}<a id="wa" class="wa" target="_blank" rel="noopener" href="${link()}" onclick="return chk()">${WI}${u.send}</a>`}
+h+=`<label>${u.notes}<textarea rows="3" oninput="F.o=this.value;sl()">${esc(F.o)}</textarea></label>${totals()}${E?`<p class="er">${E}</p>`:''}${CLOUD_ON?cloudBtns():`<a id="wa" class="wa" target="_blank" rel="noopener" href="${link()}" onclick="return chk()">${WI}${u.send}</a>`}`}
 ov.innerHTML=h+'</div>'}
 function upd(){const u=U[L],n=Object.values(cart).reduce((a,b)=>a+b,0);fab.hidden=!n;fab.textContent=`${u.view} (${n}) · ${tot()} ${u.cur}`;
 const cnt={};Object.keys(cart).forEach(lk=>{const b=lk.split('|')[0];cnt[b]=(cnt[b]||0)+cart[lk]});document.querySelectorAll('.pc').forEach(b=>{const q=cnt[b.dataset.k];if(q)b.dataset.n=q;else delete b.dataset.n});document.querySelectorAll('.sp').forEach(el=>{const r=el.dataset.r,lk=act[r];if(lk&&cart[lk]){el.hidden=false;el.innerHTML=sph(r)}else if(!el.hidden){el.hidden=true;el.innerHTML=''}});if(!ov.hidden)rc()}
@@ -286,7 +353,7 @@ const MI='<svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z
 function go(f){wel.hidden=true;app.hidden=false;scrollTo(0,0);if(f){const h=document.querySelector('.hint');if(h){h.classList.remove('flash');void h.offsetWidth;h.classList.add('flash');setTimeout(()=>h.scrollIntoView({block:'center'}),60)}}}
 function home(){wel.hidden=false;app.hidden=true;scrollTo(0,0)}
 function rw(){const u=U[L];
-wel.innerHTML=`<div class="bg"><b class="pt"></b><i></i><i></i><i></i></div><div class="wl"><div class="wtop">${Object.keys(LN).map(k=>`<button class="${k===L?'on':''}" onclick="L='${k}';r()">${LN[k]}</button>`).join('')}</div><img class="wlogo" alt="Smile Food" src="${document.querySelector('.logo').src}"><div class="wt">${u.wt}</div><p class="ws">${u.ws}</p><div class="wc"><button class="wb p" onclick="go(0)"><i>${MI}</i><span><b>${u.b1}</b><small>${u.b1s}</small></span></button><button class="wb w" onclick="go(1)"><i>${WI}</i><span><b>${u.b2}</b><small>${u.b2s}</small></span></button><div class="wb c"><i>${PI}</i><span><b>${u.b3}</b><small>${u.b3s}</small><em><a href="tel:0673455742">0673455742</a><a href="tel:0799917014">0799917014</a></em></span></div></div><div class="wh">${u.how}</div><ol class="st">${u.steps.map(x=>`<li>${x}</li>`).join('')}</ol></div>`}
+wel.innerHTML=`<div class="bg"><b class="pt"></b><i></i><i></i><i></i></div><div class="wl"><div class="wtop">${Object.keys(LN).map(k=>`<button class="${k===L?'on':''}" onclick="L='${k}';r()">${LN[k]}</button>`).join('')}</div><img class="wlogo" alt="Smile Food" src="${document.querySelector('.logo').src}"><div class="wt">${u.wt}</div><p class="ws">${u.ws}</p><div class="wc"><button class="wb p" onclick="go(0)"><i>${MI}</i><span><b>${u.b1}</b><small>${u.b1s}</small></span></button><button class="wb w" onclick="go(1)"><i>${WI}</i><span><b>${u.b2}</b><small>${u.b2s}</small></span></button><div class="wb c"><i>${PI}</i><span><b>${u.b3}</b><small>${u.b3s}</small><em><a href="tel:0673455742">0673455742</a><a href="tel:0799917014">0799917014</a></em></span></div></div>${CLOUD_ON?`<button class="wb t" onclick="cloudTrackOpen()"><i>${TRK}</i><span><b>${u.track}</b><small>${u.trackS}</small></span></button>`:''}<div class="wh">${u.how}</div><ol class="st">${u.steps.map(x=>`<li>${x}</li>`).join('')}</ol></div>`}
 // ===== RESTAURANT SETTINGS =====
 const SHOP={lat:36.8063112,lng:5.7488661,url:'https://maps.app.goo.gl/yCwh8jLaycnybaS99',addr:{en:'',fr:'',ar:''}}; // lat/lng: restaurant GPS position; url: optional Google Maps link; addr: written address per language
 // Delivery areas and fees (DA). Edit names or fees here.
@@ -322,12 +389,344 @@ lg.innerHTML=`<button onclick="home()">⌂ ${u.home}</button>`+Object.keys(LN).m
 tag.textContent=u.tag;hero.textContent=u.hero;ft.textContent=u.ft;cl.textContent=u.call;
 const O='<div class="orn"><i></i><b>◆</b><i></i></div>';
 nav.innerHTML=C.map((c,j)=>`<a href="#s${j}">${g(c.n)}</a>`).join('');
-m.innerHTML=`<p class="hint">${u.add}</p>`+C.map((c,j)=>`<section id="s${j}"><div class="sh"><span class="med">${c.i}</span><h2 class="gt">${g(c.n)}</h2>${O}${c.note?`<p class="note">${g(c.note)}</p>`:''}</div>`+c.tb.map((t,ti)=>{const h=cols[t.c];
+m.innerHTML=`<p class="hint">${u.add}</p>`+C.map((c,j)=>`<section id="s${j}"><div class="sh" data-j="${j}"><span class="med">${c.i}</span><h2 class="gt">${g(c.n)}</h2>${O}${c.note?`<p class="note">${g(c.note)}</p>`:''}</div>`+c.tb.map((t,ti)=>{const h=cols[t.c];
 return (t.h?`<h3>${g(t.h)}</h3>`:'')+t.r.map((w,ri)=>{const ps=w[2],lb=ps.length<h.length?['']:h;
-return `<div class="it"><div class="nm">${g(w[0])}${w[1]?`<span class="d">${w[1].map(tk).join(sp)}</span>`:''}</div><i class="ld"></i><div class="pr">${ps.map((p,k)=>`<button class="pc" data-k="${j}.${ti}.${ri}.${k}" onclick="add(this.dataset.k)">${lb[k]?`<em>${lb[k]}</em>`:''}${p}<small>${u.cur}</small></button>`).join('')}</div>${c.s?`<div class="sp" data-r="${j}.${ti}.${ri}" hidden></div>`:''}</div>`}).join('')}).join('')
-+(c.s?`<div class="sup"><h4>${c.sd?u.sd:u.su}</h4><p>${c.s.map(s=>`<span>${tk(s[0])} <b>${s[1]}</b> ${u.cur}</span>`).join('<i>◆</i>')}</p></div>`:'')+'</section>').join('');upd();rw();fnd();rv();spy();
+return `<div class="it" data-k="${j}.${ti}.${ri}"><div class="nm">${g(w[0])}${w[1]?`<span class="d">${w[1].map(tk).join(sp)}</span>`:''}</div><i class="ld"></i><div class="pr">${ps.map((p,k)=>`<button class="pc${w._av===false?' off':''}"${w._av===false?' disabled':''} data-k="${j}.${ti}.${ri}.${k}" onclick="add(this.dataset.k)">${lb[k]?`<em>${lb[k]}</em>`:''}${w._av===false?u.soldOut:`${p}<small>${u.cur}</small>`}</button>`).join('')}</div>${c.s?`<div class="sp" data-r="${j}.${ti}.${ri}" hidden></div>`:''}</div>`}).join('')+`<div class="eadw"><button class="ead eadt" data-j="${j}" data-ti="${ti}">＋ ${u.addDish}</button></div>`}).join('')
++(c.s?`<div class="sup" data-j="${j}"><h4>${c.sd?u.sd:u.su}</h4><p>${c.s.map((s,i)=>`<span data-si="${i}">${tk(s[0])} <b>${s[1]}</b> ${u.cur}</span>`).join('<i>◆</i>')}</p></div>`:'')+`<div class="eadw"><button class="ead eads" data-j="${j}">＋ ${u.addSup}</button></div>`+'</section>').join('')+`<div class="eadw"><button class="ead eadcat">＋ ${u.addCat}</button></div>`;upd();rw();fnd();rv();spy();
 }
-r();
+// ===== EDIT MODE (in-browser) =====
+const ORIG='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const EDK='smilefood-edit-v1';
+let EDON=false,EDT={},eov=null,edt=null,edts=null;
+try{const raw=CLOUD_ON?null:localStorage.getItem(EDK);if(raw){const s=JSON.parse(raw);if(s.v===1){
+if(Array.isArray(s.C)&&s.C.length){C.length=0;s.C.forEach(x=>C.push(x))}
+if(Array.isArray(s.ZONES)&&s.ZONES.length){ZONES.length=0;s.ZONES.forEach(x=>ZONES.push(x))}
+if(s.SHOP){Object.keys(SHOP).forEach(k=>delete SHOP[k]);Object.assign(SHOP,s.SHOP)}
+if(s.T){EDT=s.T;Object.assign(T,EDT)}}}}catch(e){}
+Object.assign(U.en,{edit:'✎ Edit menu',exitEdit:'✓ Done editing',addDish:'+ Add dish',addCat:'+ Add category',addTable:'+ Add table',addSup:'+ Add supplement',eHint:'Edit mode: tap a dish, a section title or a supplement to change it. Use the + buttons to add.',eDish:'Dish',eCat:'Category',eSup:'Supplement',eSet:'⚙ Settings',eName:'Name',ePrices:'Prices (DA) — one per size, comma-separated',ePricePh:'300, 900, 1500',eDet:'Details / ingredients — comma-separated',eDetPh:'chicken, cheddar, olives',eEmoji:'Emoji',eNote:'Note (optional)',eCols:'Sizes',eSub:'Sub-heading (optional)',ePrice:'Price (DA or "100 / 150 / 200")',eSave:'Save',eDel:'Delete',eCancel:'Cancel',eAddr:'Address',eFee:'Fee (DA)',eZName:'Area name',eAddZ:'+ Add area',eZones:'Delivery areas',eDown:'⬇ Download index.html',eReset:'↺ Reset edits',eResetC:'Remove all saved edits and restore the original menu?',eDelD:'Delete this dish?',eDelC:'Delete this category and all its dishes?',eDelS:'Delete this supplement?',eDelZ:'Delete this delivery area?',eNewD:'New dish',eNewC:'New category',eLoc:'Location & delivery areas'});
+Object.assign(U.fr,{edit:'✎ Modifier la carte',exitEdit:'✓ Terminé',addDish:'+ Ajouter un plat',addCat:'+ Ajouter une catégorie',addTable:'+ Ajouter un tableau',addSup:'+ Ajouter un supplément',eHint:'Mode édition : touchez un plat, un titre de section ou un supplément pour le modifier. Utilisez les boutons + pour ajouter.',eDish:'Plat',eCat:'Catégorie',eSup:'Supplément',eSet:'⚙ Paramètres',eName:'Nom',ePrices:'Prix (DA) — un par taille, séparés par des virgules',ePricePh:'300, 900, 1500',eDet:'Détails / ingrédients — séparés par des virgules',eDetPh:'poulet, cheddar, olives',eEmoji:'Emoji',eNote:'Note (facultatif)',eCols:'Tailles',eSub:'Sous-titre (facultatif)',ePrice:'Prix (DA ou « 100 / 150 / 200 »)',eSave:'Enregistrer',eDel:'Supprimer',eCancel:'Annuler',eAddr:'Adresse',eFee:'Frais (DA)',eZName:'Nom de la zone',eAddZ:'+ Ajouter une zone',eZones:'Zones de livraison',eDown:'⬇ Télécharger index.html',eReset:'↺ Réinitialiser',eResetC:'Supprimer toutes les modifications enregistrées et restaurer la carte d’origine ?',eDelD:'Supprimer ce plat ?',eDelC:'Supprimer cette catégorie et tous ses plats ?',eDelS:'Supprimer ce supplément ?',eDelZ:'Supprimer cette zone ?',eNewD:'Nouveau plat',eNewC:'Nouvelle catégorie',eLoc:'Emplacement & zones de livraison'});
+Object.assign(U.ar,{edit:'✎ تعديل القائمة',exitEdit:'✓ انتهى التعديل',addDish:'+ إضافة صنف',addCat:'+ إضافة قسم',addTable:'+ إضافة جدول',addSup:'+ إضافة جديدة',eHint:'وضع التعديل: اضغطوا على صنف أو عنوان قسم أو إضافة لتعديلها. استخدموا أزرار + للإضافة.',eDish:'الصنف',eCat:'القسم',eSup:'الإضافة',eSet:'⚙ الإعدادات',eName:'الاسم',ePrices:'الأسعار (دج) — سعر لكل مقاس، مفصولة بفواصل',ePricePh:'300, 900, 1500',eDet:'المكوّنات / التفاصيل — مفصولة بفواصل',eDetPh:'دجاج، شيدر، زيتون',eEmoji:'رمز',eNote:'ملاحظة (اختياري)',eCols:'المقاسات',eSub:'عنوان فرعي (اختياري)',ePrice:'السعر (دج أو « 100 / 150 / 200 »)',eSave:'حفظ',eDel:'حذف',eCancel:'إلغاء',eAddr:'العنوان',eFee:'الرسوم (دج)',eZName:'اسم المنطقة',eAddZ:'+ إضافة منطقة',eZones:'مناطق التوصيل',eDown:'⬇ تنزيل index.html',eReset:'↺ تصفير التعديلات',eResetC:'حذف كل التعديلات المحفوظة واستعادة القائمة الأصلية؟',eDelD:'حذف هذا الصنف؟',eDelC:'حذف هذا القسم وكل أصنافه؟',eDelS:'حذف هذه الإضافة؟',eDelZ:'حذف منطقة التوصيل هذه؟',eNewD:'صنف جديد',eNewC:'قسم جديد',eLoc:'الموقع ومناطق التوصيل'});
+const q1=id=>document.getElementById(id);
+const eH=t=>`<div class="shh"><div class="stl">${t}</div><button class="x" onclick="eClose()" aria-label="✕">✕</button></div>`;
+const eF=(id,label,val,ph)=>`<label>${label}<input id="${id}" value="${esc(val==null?'':String(val))}" placeholder="${ph||''}"></label>`;
+const eBs=(saveId,extra)=>`<div class="eb"><button class="prim" id="${saveId}">${U[L].eSave}</button>${extra||''}<button onclick="eClose()">${U[L].eCancel}</button></div>`;
+function eOpen(h){eov.hidden=false;eov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true">${h}</div>`;document.body.style.overflow='hidden'}
+function eClose(){eov.hidden=true;eov.innerHTML='';document.body.style.overflow=''}
+const nmv=ids=>{const v=ids.map(i=>q1(i).value.trim()),b=v.find(Boolean)||'',n=v.map(x=>x||b);return n[0]===n[1]&&n[1]===n[2]?n[0]:n};
+const prv=s=>s.split(/[,،]/).map(x=>x.trim()).filter(Boolean).map(Number).filter(n=>isFinite(n)&&n>=0);
+const dsv=s=>s.split(/[,،]/).map(x=>x.trim()).filter(Boolean);
+const ser=x=>JSON.stringify(x).replace(/</g,'\\u003c').replace(/>/g,'\\u003e');
+function edPersist(){try{localStorage.setItem(EDK,JSON.stringify({v:1,C,ZONES,SHOP,T:EDT}))}catch(e){}}
+function edAfter(sel){Object.keys(cart).forEach(k=>{try{info(k)}catch(e){delete cart[k]}});Object.keys(act).forEach(r=>{if(!cart[act[r]])delete act[r]});edPersist();r();if(sel){const el=document.querySelector(sel);if(el)el.scrollIntoView({block:'center'})}}
+function edReset(){if(confirm(U[L].eResetC)){try{localStorage.removeItem(EDK)}catch(e){}location.reload()}}
+function edBuild(){let s=ORIG,a,b;
+a=s.indexOf('const T=');b=a<0?-1:s.indexOf(';',a);if(b>0)s=s.slice(0,a)+'const T='+ser(T)+s.slice(b);
+a=s.indexOf('const C=[');b=a<0?-1:s.indexOf('\n];',a);if(b>0)s=s.slice(0,a)+'const C='+ser(C)+s.slice(b+2);
+a=s.indexOf('const SHOP=');b=a<0?-1:s.indexOf(';',a);if(b>0)s=s.slice(0,a)+'const SHOP='+ser(SHOP)+s.slice(b);
+a=s.indexOf('const ZONES=');b=a<0?-1:s.indexOf(';',a);if(b>0)s=s.slice(0,a)+'const ZONES='+ser(ZONES)+s.slice(b);
+return s}
+function edDownload(){try{const b=new Blob([edBuild()],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download='index.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000)}catch(e){alert(''+e)}}
+function edRow(k){const p=k.split('.').map(Number),j=p[0],ti=p[1],ri=p[2],w=C[j].tb[ti].r[ri],u=U[L];
+const n3=Array.isArray(w[0])?w[0]:[w[0],w[0],w[0]],pr=Array.isArray(w[2])?w[2].join(', '):String(w[2]),dt=Array.isArray(w[1])?w[1].join(', '):'';
+eOpen(eH(u.eDish+' · '+gl(w[0]))+eF('dn0',u.eName+' · EN',n3[0])+eF('dn1',u.eName+' · FR',n3[1])+eF('dn2',u.eName+' · AR',n3[2])+eF('dp',u.ePrices,pr,u.ePricePh)+eF('dd',u.eDet,dt,u.eDetPh)+eBs('dsave',`<button class="danger" id="ddel">${u.eDel}</button>`));
+q1('dsave').onclick=()=>{w[0]=nmv(['dn0','dn1','dn2']);const ps=prv(q1('dp').value);w[2]=ps.length?ps:[0];const ds=dsv(q1('dd').value);w[1]=ds.length?ds:0;eClose();edAfter(`.it[data-k="${k}"]`)};
+q1('ddel').onclick=()=>{if(confirm(u.eDelD)){C[j].tb[ti].r.splice(ri,1);eClose();edAfter(`#s${j}`)}}}
+function edNew(j,ti){const u=U[L];
+eOpen(eH(u.eNewD)+eF('dn0',u.eName+' · EN','')+eF('dn1',u.eName+' · FR','')+eF('dn2',u.eName+' · AR','')+eF('dp',u.ePrices,'',u.ePricePh)+eF('dd',u.eDet,'',u.eDetPh)+eBs('dsave'));
+q1('dsave').onclick=()=>{const n=nmv(['dn0','dn1','dn2']);if(!n&&!q1('dn1').value&&!q1('dn2').value){alert(u.eName);return}
+const ps=prv(q1('dp').value),ds=dsv(q1('dd').value);C[j].tb[ti].r.push([n||'New dish',ds.length?ds:0,ps.length?ps:[0]]);eClose();edAfter(`#s${j}`)}}
+function edCat(j){const c=C[j],u=U[L];
+const n3=Array.isArray(c.n)?c.n:[c.n,c.n,c.n],t3=c.note?(Array.isArray(c.note)?c.note:[c.note,c.note,c.note]):['','',''];
+eOpen(eH(u.eCat+' · '+gl(c.n))+eF('ci',u.eEmoji,c.i)+eF('cn0',u.eName+' · EN',n3[0])+eF('cn1',u.eName+' · FR',n3[1])+eF('cn2',u.eName+' · AR',n3[2])+eF('ct0',u.eNote+' · EN',t3[0])+eF('ct1',u.eNote+' · FR',t3[1])+eF('ct2',u.eNote+' · AR',t3[2])+eBs('csave',`<button id="ctab">${u.addTable}</button><button class="danger" id="cdel">${u.eDel}</button>`));
+q1('csave').onclick=()=>{c.i=q1('ci').value.trim()||c.i;c.n=nmv(['cn0','cn1','cn2']);const t=[q1('ct0').value.trim(),q1('ct1').value.trim(),q1('ct2').value.trim()];if(t.some(Boolean))c.note=nmv(['ct0','ct1','ct2']);else delete c.note;eClose();edAfter(`#s${j}`)};
+q1('ctab').onclick=()=>edAddTable(j);
+q1('cdel').onclick=()=>{if(confirm(u.eDelC)){C.splice(j,1);eClose();edAfter()}}}
+function edAddTable(j){const u=U[L];
+eOpen(eH(u.addTable)+`<div class="zt">${u.eCols}</div><div class="seg">${[['P','— (P)'],['MLX','M / L / XL'],['MN','Mordjane / Nutella']].map((x,i)=>`<label><input type="radio" name="ecol" value="${x[0]}" ${i?'':'checked'}><span>${x[1]}</span></label>`).join('')}</div>`+eF('th0',u.eSub+' · EN','')+eF('th1',u.eSub+' · FR','')+eF('th2',u.eSub+' · AR','')+eBs('tsave'));
+q1('tsave').onclick=()=>{const t={c:(document.querySelector('input[name=ecol]:checked')||{value:'P'}).value,r:[]};if(q1('th0').value.trim()||q1('th1').value.trim()||q1('th2').value.trim())t.h=nmv(['th0','th1','th2']);C[j].tb.push(t);eClose();edAfter(`#s${j}`)}}
+function edSup(j,si){const c=C[j],u=U[L];if(!c.s||!c.s[si])return;
+const e=c.s[si],key=e[0],lab=T[key]||[key,key,key],l3=Array.isArray(lab)?lab:[lab,lab,lab];
+eOpen(eH(u.eSup+' · '+gl(l3))+eF('sg0',u.eName+' · EN',l3[0])+eF('sg1',u.eName+' · FR',l3[1])+eF('sg2',u.eName+' · AR',l3[2])+eF('sgp',u.ePrice,e[1])+eBs('sgsave',`<button class="danger" id="sgdel">${u.eDel}</button>`));
+q1('sgsave').onclick=()=>{T[key]=nmv(['sg0','sg1','sg2']);EDT[key]=T[key];const pv=q1('sgp').value.trim();e[1]=/^\d+$/.test(pv)?+pv:pv;eClose();edAfter(`#s${j}`)};
+q1('sgdel').onclick=()=>{if(confirm(u.eDelS)){c.s.splice(si,1);eClose();edAfter(`#s${j}`)}}}
+function edAddSup(j){const u=U[L],key='k'+Date.now().toString(36),c=C[j];
+eOpen(eH(u.addSup)+eF('sg0',u.eName+' · EN','')+eF('sg1',u.eName+' · FR','')+eF('sg2',u.eName+' · AR','')+eF('sgp',u.ePrice,'')+eBs('sgsave'));
+q1('sgsave').onclick=()=>{T[key]=nmv(['sg0','sg1','sg2']);EDT[key]=T[key];const pv=q1('sgp').value.trim();c.s=c.s||[];c.s.push([key,/^\d+$/.test(pv)?+pv:(pv||0)]);eClose();edAfter(`#s${j}`)}}
+function edAddCat(){const u=U[L];
+eOpen(eH(u.eNewC)+eF('ci',u.eEmoji,'🍽')+eF('cn0',u.eName+' · EN','')+eF('cn1',u.eName+' · FR','')+eF('cn2',u.eName+' · AR','')+eF('ct0',u.eNote+' · EN','')+eF('ct1',u.eNote+' · FR','')+eF('ct2',u.eNote+' · AR','')+eBs('csave'));
+q1('csave').onclick=()=>{const c={i:q1('ci').value.trim()||'🍽',n:nmv(['cn0','cn1','cn2']),tb:[{c:'P',r:[]}]};if(q1('ct0').value.trim()||q1('ct1').value.trim()||q1('ct2').value.trim())c.note=nmv(['ct0','ct1','ct2']);C.push(c);eClose();edAfter(`#s${C.length-1}`)}}
+function edSet(){const u=U[L];
+SHOP.addr=SHOP.addr||{en:'',fr:'',ar:''};
+let h=eH(u.eLoc)+eF('slat','Latitude',SHOP.lat==null?'':SHOP.lat)+eF('slng','Longitude',SHOP.lng==null?'':SHOP.lng)+eF('surl','Google Maps URL',SHOP.url||'');
+['en','fr','ar'].forEach((lg,i)=>{h+=eF('sad'+i,u.eAddr+' · '+lg.toUpperCase(),SHOP.addr[lg]||'')});
+h+=`<div class="zt">${u.eZones}</div>`;
+ZONES.forEach((z,i)=>{const n3=Array.isArray(z.name)?z.name:[z.name,z.name,z.name];
+h+=`<div class="zrow">${[0,1,2].map(k=>`<input id="zn${i}_${k}" placeholder="${['EN','FR','AR'][k]}" value="${esc(String(n3[k]==null?'':n3[k]))}">`).join('')}<input id="zf${i}" placeholder="${u.eFee}" value="${esc(String(z.fee==null?'':z.fee))}"><button type="button" data-zd="${i}" aria-label="✕">✕</button></div>`});
+h+=`<div class="eb"><button id="zadd">${u.eAddZ}</button><button class="prim" id="ssave">${u.eSave}</button><button class="danger" id="sreset">${u.eReset}</button><button onclick="eClose()">${u.eCancel}</button></div>`;
+eOpen(h);
+eov.querySelectorAll('[data-zd]').forEach(b=>{b.onclick=()=>{if(confirm(u.eDelZ)){ZONES.splice(+b.dataset.zd,1);edSet()}}});
+q1('zadd').onclick=()=>{ZONES.push({id:'z'+Date.now().toString(36),fee:300,name:['New area','New area','منطقة جديدة']});edSet()};
+q1('sreset').onclick=edReset;
+q1('ssave').onclick=()=>{const lat=q1('slat').value.trim(),lng=q1('slng').value.trim();
+SHOP.lat=lat?+lat:null;SHOP.lng=lng?+lng:null;SHOP.url=q1('surl').value.trim();
+['en','fr','ar'].forEach((lg,i)=>{SHOP.addr[lg]=q1('sad'+i).value.trim()});
+ZONES.forEach((z,i)=>{z.name=nmv(['zn'+i+'_0','zn'+i+'_1','zn'+i+'_2']);const f=q1('zf'+i).value.trim();z.fee=/^\d+$/.test(f)?+f:f});
+eClose();edAfter()}}
+eov=document.createElement('div');eov.className='ov';eov.id='eov';eov.hidden=true;
+eov.addEventListener('click',ev=>{if(ev.target===eov)eClose()});
+document.body.appendChild(eov);
+const edw=document.createElement('div');edw.id='edwrap';
+edw.innerHTML=`<button id="edt" type="button"></button><span id="edtools" hidden><button type="button" id="edset"></button><button type="button" id="eddl"></button><button type="button" id="edrs"></button></span>`;
+q1('app').appendChild(edw);if(CLOUD_ON)edw.hidden=true;
+edt=q1('edt');edts=q1('edtools');
+edt.onclick=()=>{EDON=!EDON;if(!EDON)eClose();edSync()};
+q1('edset').onclick=()=>{if(EDON)edSet()};
+q1('eddl').onclick=edDownload;
+q1('edrs').onclick=edReset;
+document.addEventListener('click',ev=>{
+if(!EDON)return;
+const ad=ev.target.closest('.ead');
+if(ad){ev.preventDefault();ev.stopPropagation();
+if(ad.classList.contains('eadcat'))edAddCat();
+else if(ad.classList.contains('eadt'))edNew(+ad.dataset.j,+ad.dataset.ti);
+else if(ad.classList.contains('eads'))edAddSup(+ad.dataset.j);
+return}
+const sp=ev.target.closest('.sup');
+if(sp&&sp.dataset.j!==undefined){const sn=ev.target.closest('span[data-si]');ev.preventDefault();ev.stopPropagation();if(sn)edSup(+sp.dataset.j,+sn.dataset.si);return}
+const it=ev.target.closest('.it');
+if(it&&it.dataset.k){ev.preventDefault();ev.stopPropagation();edRow(it.dataset.k);return}
+const sh=ev.target.closest('.sh');
+if(sh&&sh.dataset.j!==undefined){ev.preventDefault();ev.stopPropagation();edCat(+sh.dataset.j);return}
+},true);
+const _r0=r;
+r=function(){_r0();edSync()};
+function edSync(){const u=U[L];
+if(edt){edt.textContent=EDON?u.exitEdit:u.edit;edts.hidden=!EDON;
+q1('edset').textContent=u.eSet;q1('eddl').textContent=u.eDown;q1('edrs').textContent=u.eReset}
+const h=document.querySelector('.hint');if(h)h.textContent=EDON?u.eHint:u.add;
+document.body.classList.toggle('editing',!!EDON)}
+if(!CLOUD_ON&&/[?&]edit=1/.test(location.search))EDON=true;
+
+// ===== CLOUD MODE (Supabase: live menu, online orders, order tracking) =====
+const CLOUD={view:'cart',busy:false,done:null,tt:null,settings:null,ready:false,offline:false,rows:{},sups:{},track:null,lastKey:'smilefood-orders-v1'};
+const TRK='<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 10.600V6h-2v7.400l5.200 3.100 1-1.700-4.200-2.200z"/></svg>';
+Object.assign(U.en,{b2:'Order online',b2s:'Choose your dishes and send your order',steps:['Choose your dishes: tap a price on the menu.','Check your order, then enter your name and phone number.','Place your order. We confirm it, and you can follow its status.'],track:'Track my order',trackS:'Follow your order status',ordBtn:'Place order',sending:'Sending…',ordClosed:'Online ordering is closed for now. Please call us to order.',ordOk:'Order received!',ordNo:'Order number',ordWait:'Waiting for the restaurant to confirm your order. You can follow it here.',ordTrack:'Track my order',ordMore:'Back to the menu',trkTitle:'Track my order',trkHint:'Enter your order number and the phone number you used.',ordPhone:'Phone',ordNum:'Order number',trkBtn:'Check order',trkLoad:'Checking…',trkNotFound:'No order found with this number and phone.',trkAuto:'Updates automatically.',soldOut:'Sold out',st_pending:'Waiting for approval',st_approved:'Approved',st_preparing:'Preparing',st_out_for_delivery:'Out for delivery',st_delivered:'Delivered',st_rejected:'Rejected',tstep_pending:'Order received',tstep_approved:'Approved',tstep_preparing:'Preparing',tstep_out_for_delivery:'Out for delivery',tstep_delivered:'Delivered',trkApproved:'The restaurant accepted your order.',trkPreparing:'Your order is being prepared.',trkOut:'Your order is on its way.',trkDelivered:'Enjoy your meal!',trkRejected:'Sorry, the restaurant could not accept this order.',trkReason:'Reason',err_NAME:'Please enter your name.',err_PHONE:'Please enter a valid Algerian phone number (example: 0555 12 34 56).',err_ADDRESS:'Please enter your delivery address.',err_ZONE:'Please choose your delivery area.',err_EMPTY:'Your order is empty.',err_ORDERING_CLOSED:'Online ordering is closed for now. Please call us.',err_ITEM_UNAVAILABLE:'Some items are no longer available. Please check your order and try again.',err_ITEM_NOT_FOUND:'The menu was updated. Please reload the page and try again.',err_SUPPLEMENT_NOT_FOUND:'The menu was updated. Please reload the page and try again.',err_QTY:'Invalid quantity.',err_NOTES:'Notes are too long.',err_BAD_REQUEST:'Something went wrong with the order. Please reload the page and try again.',err_FAIL:'Could not send the order. Check your connection and try again, or order on WhatsApp.'});
+Object.assign(U.fr,{b2:'Commander en ligne',b2s:'Choisissez vos plats et envoyez votre commande',steps:['Choisissez vos plats : touchez un prix sur la carte.','Vérifiez votre commande, puis indiquez votre nom et votre téléphone.','Passez votre commande. Nous la confirmons, et vous pouvez suivre son statut.'],track:'Suivre ma commande',trackS:'Suivez l’état de votre commande',ordBtn:'Passer la commande',sending:'Envoi…',ordClosed:'La commande en ligne est fermée pour le moment. Veuillez nous appeler.',ordOk:'Commande reçue !',ordNo:'Numéro de commande',ordWait:'En attente de confirmation par le restaurant. Vous pouvez suivre votre commande ici.',ordTrack:'Suivre ma commande',ordMore:'Retour à la carte',trkTitle:'Suivre ma commande',trkHint:'Saisissez votre numéro de commande et le téléphone utilisé.',ordPhone:'Téléphone',ordNum:'Numéro de commande',trkBtn:'Vérifier',trkLoad:'Vérification…',trkNotFound:'Aucune commande trouvée avec ce numéro et ce téléphone.',trkAuto:'Mise à jour automatique.',soldOut:'Épuisé',st_pending:'En attente d’approbation',st_approved:'Acceptée',st_preparing:'En préparation',st_out_for_delivery:'En cours de livraison',st_delivered:'Livrée',st_rejected:'Refusée',tstep_pending:'Commande reçue',tstep_approved:'Acceptée',tstep_preparing:'En préparation',tstep_out_for_delivery:'En cours de livraison',tstep_delivered:'Livrée',trkApproved:'Le restaurant a accepté votre commande.',trkPreparing:'Votre commande est en préparation.',trkOut:'Votre commande est en route.',trkDelivered:'Bon appétit !',trkRejected:'Désolé, le restaurant n’a pas pu accepter cette commande.',trkReason:'Raison',err_NAME:'Veuillez saisir votre nom.',err_PHONE:'Veuillez saisir un numéro de téléphone algérien valide (exemple : 0555 12 34 56).',err_ADDRESS:'Veuillez saisir votre adresse de livraison.',err_ZONE:'Veuillez choisir votre zone de livraison.',err_EMPTY:'Votre commande est vide.',err_ORDERING_CLOSED:'La commande en ligne est fermée pour le moment. Veuillez nous appeler.',err_ITEM_UNAVAILABLE:'Certains plats ne sont plus disponibles. Vérifiez votre commande et réessayez.',err_ITEM_NOT_FOUND:'La carte a été mise à jour. Rechargez la page et réessayez.',err_SUPPLEMENT_NOT_FOUND:'La carte a été mise à jour. Rechargez la page et réessayez.',err_QTY:'Quantité invalide.',err_NOTES:'Les notes sont trop longues.',err_BAD_REQUEST:'Un problème est survenu avec la commande. Rechargez la page et réessayez.',err_FAIL:'Impossible d’envoyer la commande. Vérifiez votre connexion et réessayez, ou commandez sur WhatsApp.'});
+Object.assign(U.ar,{b2:'اطلبوا عبر الإنترنت',b2s:'اختاروا أطباقكم وأرسلوا طلبكم',steps:['اختاروا أطباقكم: اضغطوا على سعر الصنف في القائمة.','راجعوا طلبكم، ثم أدخلوا اسمكم ورقم هاتفكم.','أرسلوا الطلب. سنؤكده لكم، ويمكنكم متابعة حالته.'],track:'تتبّع طلبي',trackS:'تابعوا حالة طلبكم',ordBtn:'تأكيد الطلب',sending:'جارٍ الإرسال…',ordClosed:'الطلب عبر الإنترنت مغلق حالياً. يرجى الاتصال بنا.',ordOk:'تم استلام طلبكم!',ordNo:'رقم الطلب',ordWait:'طلبكم بانتظار تأكيد المطعم. يمكنكم متابعته من هنا.',ordTrack:'تتبّع الطلب',ordMore:'العودة إلى القائمة',trkTitle:'تتبّع طلبي',trkHint:'أدخلوا رقم الطلب ورقم الهاتف الذي استعملتموه.',ordPhone:'رقم الهاتف',ordNum:'رقم الطلب',trkBtn:'تحقّق',trkLoad:'جارٍ التحقق…',trkNotFound:'لم يتم العثور على طلب بهذا الرقم وهذا الهاتف.',trkAuto:'يتم التحديث تلقائياً.',soldOut:'نفدت الكمية',st_pending:'بانتظار الموافقة',st_approved:'تمت الموافقة',st_preparing:'قيد التحضير',st_out_for_delivery:'قيد التوصيل',st_delivered:'تم التسليم',st_rejected:'مرفوض',tstep_pending:'تم استلام الطلب',tstep_approved:'تمت الموافقة',tstep_preparing:'قيد التحضير',tstep_out_for_delivery:'قيد التوصيل',tstep_delivered:'تم التسليم',trkApproved:'وافق المطعم على طلبكم.',trkPreparing:'طلبكم قيد التحضير.',trkOut:'طلبكم في الطريق إليكم.',trkDelivered:'شهية طيبة!',trkRejected:'نعتذر، لم يتمكن المطعم من قبول هذا الطلب.',trkReason:'السبب',err_NAME:'يرجى إدخال الاسم.',err_PHONE:'يرجى إدخال رقم هاتف جزائري صالح (مثال: 0555 12 34 56).',err_ADDRESS:'يرجى إدخال عنوان التوصيل بدقة.',err_ZONE:'يرجى اختيار منطقة التوصيل.',err_EMPTY:'طلبكم فارغ.',err_ORDERING_CLOSED:'الطلب عبر الإنترنت مغلق حالياً. يرجى الاتصال بنا.',err_ITEM_UNAVAILABLE:'بعض الأصناف لم تعد متوفرة. يرجى مراجعة طلبكم والمحاولة مرة أخرى.',err_ITEM_NOT_FOUND:'تم تحديث القائمة. يرجى إعادة تحميل الصفحة والمحاولة مرة أخرى.',err_SUPPLEMENT_NOT_FOUND:'تم تحديث القائمة. يرجى إعادة تحميل الصفحة والمحاولة مرة أخرى.',err_QTY:'كمية غير صالحة.',err_NOTES:'الملاحظات طويلة جداً.',err_BAD_REQUEST:'حدث خطأ في الطلب. يرجى إعادة تحميل الصفحة والمحاولة مرة أخرى.',err_FAIL:'تعذّر إرسال الطلب. تحققوا من اتصالكم وحاولوا مرة أخرى، أو اطلبوا عبر واتساب.'});
+
+async function cloudApi(path,opts){
+  const o=opts||{};
+  const ctl=('AbortController' in window)?new AbortController():null;
+  const tm=ctl?setTimeout(()=>ctl.abort(),o.timeout||15000):null;
+  let res,text;
+  try{
+    res=await fetch(CFG.SUPABASE_URL.replace(/\/+$/,'')+path,{method:o.method||'GET',headers:Object.assign({'apikey':CFG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+CFG.SUPABASE_ANON_KEY,'Content-Type':'application/json'},o.headers||{}),body:o.body!==undefined?JSON.stringify(o.body):undefined,signal:ctl?ctl.signal:undefined});
+    text=await res.text();
+  }catch(e){
+    const err=new Error('NETWORK');err.code='NETWORK';throw err;
+  }finally{if(tm)clearTimeout(tm)}
+  let data=null;try{data=text?JSON.parse(text):null}catch(e){}
+  if(!res.ok){
+    const raw=String((data&&(data.message||data.error_description||data.msg||data.error||data.hint))||('HTTP '+res.status));
+    const err=new Error(raw);err.code=raw.split('\n')[0].trim();err.status=res.status;throw err;
+  }
+  return data;
+}
+function cloudErr(code){
+  const u=U[L],key='err_'+String(code||'').trim();
+  return u[key]||u.err_FAIL;
+}
+function cloudLoad(){
+  const b='/rest/v1/';
+  return Promise.all([
+    cloudApi(b+'categories?select=*&order=position.asc',{timeout:10000}),
+    cloudApi(b+'menu_groups?select=*&order=position.asc',{timeout:10000}),
+    cloudApi(b+'menu_items?select=*&order=position.asc',{timeout:10000}),
+    cloudApi(b+'supplements?select=*&order=position.asc',{timeout:10000}),
+    cloudApi(b+'delivery_zones?select=*&order=position.asc',{timeout:10000}),
+    cloudApi(b+'labels?select=*&order=position.asc',{timeout:10000}),
+    cloudApi(b+'restaurant_settings?select=*&id=eq.1&limit=1',{timeout:10000})
+  ]).then(a=>cloudApply(a[0],a[1],a[2],a[3],a[4],a[5],a[6]));
+}
+function cloudApply(cats,grps,items,sups,zones,labels,settings){
+  const n3=v=>{
+    if(Array.isArray(v))return [v[0]||'',v[1]||v[0]||'',v[2]||v[0]||''];
+    if(v&&typeof v==='object'){const e=v.en||v.fr||v.ar||'';return [v.en||e,v.fr||e,v.ar||e]}
+    return [v==null?'':String(v),v==null?'':String(v),v==null?'':String(v)];
+  };
+  (labels||[]).forEach(l=>{T[l.key]=n3(l.name)});
+  const st=(settings&&settings[0])||{};
+  CLOUD.settings={ordering_enabled:st.ordering_enabled!==false};
+  if(st.whatsapp)WA=String(st.whatsapp);
+  if(st.shop&&typeof st.shop==='object'){Object.keys(SHOP).forEach(k=>delete SHOP[k]);Object.assign(SHOP,st.shop)}
+  SHOP.addr=Object.assign({en:'',fr:'',ar:''},SHOP.addr||{});
+  SHOP.lat=(SHOP.lat===''||SHOP.lat==null)?null:Number(SHOP.lat);
+  SHOP.lng=(SHOP.lng===''||SHOP.lng==null)?null:Number(SHOP.lng);
+  if(SHOP.lat!=null&&!isFinite(SHOP.lat))SHOP.lat=null;
+  if(SHOP.lng!=null&&!isFinite(SHOP.lng))SHOP.lng=null;
+  ZONES.length=0;
+  (zones||[]).forEach(z=>ZONES.push({id:String(z.id),fee:Number(z.fee)||0,name:n3(z.name)}));
+  const byPos=(a,b)=>(a.position||0)-(b.position||0);
+  CLOUD.rows={};CLOUD.sups={};
+  const C2=((cats||[]).slice().sort(byPos)).map((cat,j)=>{
+    const c={i:cat.emoji||'🍽',n:n3(cat.name)};
+    if(cat.note)c.note=n3(cat.note);
+    if(cat.sides_label)c.sd=true;
+    const gs=(grps||[]).filter(g=>g.category_id===cat.id).sort(byPos);
+    c.tb=gs.map((g,ti)=>{
+      const colsArr=(Array.isArray(g.columns)&&g.columns.length?g.columns:['']).map(String);
+      const ck='g'+g.id;cols[ck]=colsArr;
+      const r=(items||[]).filter(it=>it.group_id===g.id).sort(byPos).map((it,ri)=>{
+        const pr=(Array.isArray(it.prices)&&it.prices.length?it.prices:[0]).map(Number);
+        const w=[n3(it.name),Array.isArray(it.ingredients)&&it.ingredients.length?it.ingredients.map(String):0,pr];
+        w._av=it.is_available!==false;
+        CLOUD.rows[j+'.'+ti+'.'+ri]={id:it.id};
+        return w;
+      });
+      const t={c:ck,r};
+      if(g.title)t.h=n3(g.title);
+      return t;
+    });
+    const ss=(sups||[]).filter(s=>s.category_id===cat.id).sort(byPos);
+    if(ss.length){
+      c.s=ss.map((s,si)=>{
+        const key='@'+s.id;T[key]=n3(s.name);
+        const pr=(Array.isArray(s.prices)&&s.prices.length?s.prices:[0]).map(Number);
+        CLOUD.sups[j+'.'+si]=s.id;
+        return [key,pr.every(x=>x===pr[0])?pr[0]:pr.join(' / ')];
+      });
+    }
+    return c;
+  });
+  C.length=0;C2.forEach(x=>C.push(x));
+  CLOUD.ready=true;
+}
+function cloudBtns(){
+  const u=U[L];
+  if(CLOUD.offline)return `<a id="wa" class="wa" target="_blank" rel="noopener" href="${link()}" onclick="return chk()">${WI}${u.send}</a>`;
+  if(CLOUD.settings&&CLOUD.settings.ordering_enabled===false)return `<p class="er" style="text-align:center">${u.ordClosed}</p><a id="wa" class="wa" target="_blank" rel="noopener" href="${link()}" onclick="return chk()">${WI}${u.send}</a>`;
+  return `<button type="button" id="ordb" class="wa ord"${CLOUD.busy?' disabled':''} onclick="cloudOrder()">${CLOUD.busy?u.sending:u.ordBtn}</button><a id="wa" class="wa2" target="_blank" rel="noopener" href="${link()}" onclick="return chk()">${WI}<span>${u.send}</span></a>`;
+}
+function cloudResolve(){
+  const items=[],missing=[];
+  Object.keys(cart).forEach(k=>{
+    const parts=k.split('|'),key=parts[0],d=+key.split('.')[3]||0,a=key.split('.')[0],b=key.split('.')[1],c=key.split('.')[2];
+    const ref=CLOUD.rows[a+'.'+b+'.'+c];
+    if(!ref){missing.push(k);return}
+    const supplements=parts[1]?parts[1].split(',').map(Number).map(i=>CLOUD.sups[a+'.'+i]).filter(Boolean):[];
+    items.push({item_id:ref.id,variant:d,qty:cart[k],supplements});
+  });
+  return {items,missing};
+}
+async function cloudOrder(){
+  if(CLOUD.busy)return;
+  if(!chk())return;
+  const r=cloudResolve();
+  if(r.missing.length){E=U[L].err_ITEM_NOT_FOUND;rc();return}
+  if(!r.items.length){E=U[L].err_EMPTY;rc();return}
+  const payload={type:F.t==='d'?'delivery':'pickup',name:F.n.trim(),phone:F.p,address:F.t==='d'?F.a.trim():'',location:(F.t==='d'&&F.loc)?{lat:F.loc.lat,lng:F.loc.lng}:null,zone_id:F.t==='d'?F.z:null,notes:F.o.trim(),language:L,items:r.items};
+  CLOUD.busy=true;E='';rc();
+  try{
+    const res=await cloudApi('/rest/v1/rpc/place_order',{method:'POST',body:{p:payload}});
+    CLOUD.busy=false;
+    Object.keys(cart).forEach(k=>delete cart[k]);
+    Object.keys(act).forEach(k=>delete act[k]);
+    CLOUD.done={order_number:res.order_number,total:res.total,subtotal:res.subtotal,delivery_fee:res.delivery_fee,type:payload.type,phone:nm(F.p),status:res.status};
+    try{const l=JSON.parse(localStorage.getItem(CLOUD.lastKey)||'[]');l.unshift({n:res.order_number,p:nm(F.p)});localStorage.setItem(CLOUD.lastKey,JSON.stringify(l.slice(0,10)))}catch(e){}
+    CLOUD.view='done';
+    upd();
+    if(ov.hidden)rc();
+  }catch(e){
+    CLOUD.busy=false;
+    E=cloudErr(e&&e.code);rc();
+  }
+}
+function cloudLastOrder(){
+  try{const l=JSON.parse(localStorage.getItem(CLOUD.lastKey)||'[]');if(Array.isArray(l)&&l[0])return {n:l[0].n||'',p:l[0].p||''}}catch(e){}
+  return {n:'',p:''};
+}
+function cloudDone(){
+  const u=U[L],d=CLOUD.done||{};
+  return `<div class="sheet" role="dialog" aria-modal="true"><div class="shh"><div class="stl gt">${u.ordOk}</div><button class="x" onclick="oc(false)" aria-label="${u.close}">✕</button></div><div class="okwrap"><div class="okic">✓</div><div class="okno">${u.ordNo}<b dir="ltr">${esc(d.order_number||'')}</b></div><p class="okmsg">${u.ordWait}</p><div class="oktot"><span>${u.total}</span><b>${d.total!=null?d.total:''} ${u.cur}</b></div><button type="button" class="wa ord" onclick="cloudTrackOpen('${esc(d.order_number||'')}','${esc(d.phone||'')}')">${u.ordTrack}</button><button type="button" class="wa2 lnk" onclick="oc(false)">${u.ordMore}</button></div></div>`;
+}
+function cloudTrackOpen(num,phone){
+  const last=cloudLastOrder();
+  CLOUD.track={number:num||last.n||'',phone:phone||last.p||'',data:null,loading:false,err:'',searched:false};
+  CLOUD.view='track';
+  ov.hidden=false;document.body.style.overflow='hidden';
+  if(CLOUD.tt){clearInterval(CLOUD.tt);CLOUD.tt=null}
+  if(CLOUD.track.number&&CLOUD.track.phone)cloudTrackFetch();
+  else cloudTrackRender();
+  CLOUD.tt=setInterval(()=>{if(!ov.hidden&&CLOUD.view==='track'&&CLOUD.track&&CLOUD.track.data&&!CLOUD.track.loading)cloudTrackFetch(true)},15000);
+}
+function cloudTrackRender(){
+  const u=U[L],t=CLOUD.track||{number:'',phone:''};
+  let h=`<div class="sheet" role="dialog" aria-modal="true"><div class="shh"><div class="stl gt">${u.trkTitle}</div><button class="x" onclick="oc(false)" aria-label="${u.close}">✕</button></div>`;
+  h+=`<p class="fee">${u.trkHint}</p><label>${u.ordNum}<input id="tn" dir="ltr" value="${esc(t.number||'')}" placeholder="SF-261222-0001" autocomplete="off" oninput="CLOUD.track.number=this.value.trim()"></label>`;
+  h+=`<label>${u.ordPhone}<input id="tp" type="tel" inputmode="tel" dir="ltr" value="${esc(t.phone||'')}" placeholder="05 55 12 34 56" autocomplete="tel" oninput="CLOUD.track.phone=this.value"></label>`;
+  h+=`<button type="button" id="tgo" class="wa ord" style="margin-top:12px"${t.loading?' disabled':''} onclick="cloudTrackFetch()">${t.loading?u.trkLoad:u.trkBtn}</button>`;
+  if(t.searched&&!t.loading&&!t.data&&!t.err)h+=`<p class="er" style="text-align:center">${u.trkNotFound}</p>`;
+  if(t.err)h+=`<p class="er" style="text-align:center">${esc(t.err)}</p>`;
+  h+=`<div id="trkbody">${t.data?cloudTrackBody(t.data):''}</div></div>`;
+  ov.innerHTML=h;
+}
+async function cloudTrackFetch(silent){
+  const t=CLOUD.track;if(!t||t.loading)return;
+  if(!t.number||!t.phone){if(!silent){t.searched=true;t.data=null;t.err='';cloudTrackRender()}return}
+  t.loading=true;
+  if(!silent){t.err='';t.data=null;t.searched=false;cloudTrackRender()}
+  try{
+    const data=await cloudApi('/rest/v1/rpc/track_order',{method:'POST',body:{p_number:t.number,p_phone:t.phone}});
+    if(CLOUD.track!==t)return;
+    t.loading=false;t.data=data||null;t.searched=true;t.err='';
+    if(t.data&&(t.data.status==='delivered'||t.data.status==='rejected')&&CLOUD.tt){clearInterval(CLOUD.tt);CLOUD.tt=null}
+  }catch(e){
+    if(CLOUD.track!==t)return;
+    t.loading=false;
+    if(silent)return;
+    t.searched=true;t.data=null;t.err=cloudErr(e&&e.code);
+  }
+  if(silent){const el=document.getElementById('trkbody');if(el)el.innerHTML=t.data?cloudTrackBody(t.data):''}
+  else if(CLOUD.view==='track'&&!ov.hidden)cloudTrackRender();
+}
+function cloudTrackBody(d){
+  const u=U[L];
+  const pk=o=>typeof o==='string'?o:((o&&(o[L]||o.en||o.fr||o.ar))||'');
+  const fmt=ts=>{if(!ts)return '';try{return new Date(ts).toLocaleString(L==='ar'?'ar-DZ':L==='fr'?'fr-DZ':'en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
+  const steps=d.type==='pickup'?['pending','approved','preparing','delivered']:['pending','approved','preparing','out_for_delivery','delivered'];
+  const at={pending:d.created_at,approved:d.approved_at,preparing:d.preparing_at,out_for_delivery:d.out_for_delivery_at,delivered:d.delivered_at};
+  const rej=d.status==='rejected',idx=steps.indexOf(d.status);
+  const msg={approved:u.trkApproved,preparing:u.trkPreparing,out_for_delivery:u.trkOut,delivered:u.trkDelivered};
+  let h='<div class="trk">';
+  h+=`<div class="trk-h"><b dir="ltr">${esc(d.order_number)}</b><span class="tag" style="font-size:13px;margin:0">${d.type==='delivery'?u.del:u.pick}</span></div>`;
+  if(rej){
+    h+=`<div class="trk-rej"><b>${u.st_rejected}</b> — ${u.trkRejected}${d.status_note?`<br><small>${u.trkReason}: ${esc(d.status_note)}</small>`:''}</div>`;
+  }else{
+    if(msg[d.status])h+=`<p class="trk-msg">${msg[d.status]}</p>`;
+    h+=`<ol class="trk-steps">${steps.map((s,i)=>{
+      const cls=i<idx?'done':i===idx?'done cur':'';
+      return `<li class="${cls}">${u['tstep_'+s]||u['st_'+s]}${at[s]&&i<=idx?`<small>${fmt(at[s])}</small>`:''}</li>`;
+    }).join('')}</ol>`;
+  }
+  h+=`<div class="trk-items">${(d.items||[]).map(it=>{
+    const sups=(it.supplements||[]).map(s=>pk(s.name)).filter(Boolean);
+    const sub=[it.size_label?'('+esc(it.size_label)+')':'',sups.length?'+ '+esc(sups.join(', ')):''].filter(Boolean).join(' ');
+    return `<div class="trk-it"><span>${it.qty} × ${esc(pk(it.name))}${sub?` <small>${sub}</small>`:''}</span><b>${it.line_total} ${u.cur}</b></div>`;
+  }).join('')}</div>`;
+  h+=`<div class="trk-tot"><span>${d.type==='delivery'?u.grand:u.total}</span><b>${d.total} ${u.cur}</b></div>`;
+  if(d.type==='delivery'&&d.delivery_fee!=null)h+=`<p class="fee" style="margin:4px 0 0">${u.sub}: ${d.subtotal} ${u.cur} · ${u.feeL}: ${d.delivery_fee} ${u.cur}${d.zone_name?' · '+esc(pk(d.zone_name)):''}</p>`;
+  if(d.notes)h+=`<p class="fee" style="margin:4px 0 0">${u.nt}: ${esc(d.notes)}</p>`;
+  h+=`<p class="trk-auto">${u.trkAuto}</p></div>`;
+  return h;
+}
+async function boot(){
+  if(CLOUD_ON){
+    wel.innerHTML='<div class="ldr"><span></span></div>';
+    try{await cloudLoad()}catch(e){CLOUD.offline=true;console.warn('Smile Food: online menu unavailable, using the built-in menu.',e)}
+  }
+  r();
+}
+boot();
 </script>
 </body>
 </html>

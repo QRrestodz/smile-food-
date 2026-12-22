@@ -1,0 +1,1421 @@
+{
+  "T": {
+    "tom": [
+      "Tomato sauce",
+      "Sauce tomate",
+      "صلصة الطماطم"
+    ],
+    "ched": [
+      "cheddar",
+      "cheddar",
+      "شيدر"
+    ],
+    "ol": [
+      "olive",
+      "olives",
+      "زيتون"
+    ],
+    "anch": [
+      "anchovies",
+      "anchois",
+      "أنشوجة"
+    ],
+    "veg": [
+      "vegetables",
+      "légumes",
+      "خضار"
+    ],
+    "mush": [
+      "mushroom",
+      "champignons",
+      "فطر"
+    ],
+    "chk": [
+      "chicken",
+      "poulet",
+      "دجاج"
+    ],
+    "smk": [
+      "smoked chicken",
+      "poulet fumé",
+      "دجاج مدخّن"
+    ],
+    "mrg": [
+      "merguez",
+      "merguez",
+      "نقانق المرقاز"
+    ],
+    "tuna": [
+      "tuna",
+      "thon",
+      "تونة"
+    ],
+    "mince": [
+      "minced meat",
+      "viande hachée",
+      "لحم مفروم"
+    ],
+    "egg": [
+      "eggs",
+      "œufs",
+      "بيض"
+    ],
+    "m3": [
+      "3 meats",
+      "3 viandes",
+      "ثلاثة أنواع من اللحوم"
+    ],
+    "c3": [
+      "3 cheeses",
+      "3 fromages",
+      "ثلاثة أنواع من الجبن"
+    ],
+    "rice": [
+      "rice",
+      "riz",
+      "أرز"
+    ],
+    "corn": [
+      "corn",
+      "maïs",
+      "ذرة"
+    ],
+    "tmt": [
+      "tomato",
+      "tomate",
+      "طماطم"
+    ],
+    "peas": [
+      "peas",
+      "petits pois",
+      "بازلاء"
+    ],
+    "mayo": [
+      "mayonnaise",
+      "mayonnaise",
+      "مايونيز"
+    ],
+    "fus": [
+      "fusilli pasta",
+      "pâtes fusilli",
+      "معكرونة فوزيلي"
+    ],
+    "cher": [
+      "cherry tomato",
+      "tomates cerises",
+      "طماطم كرزية"
+    ],
+    "gher": [
+      "gherkins",
+      "cornichons",
+      "مخلل الخيار"
+    ],
+    "bol": [
+      "black olives",
+      "olives noires",
+      "زيتون أسود"
+    ],
+    "ch": [
+      "cheese",
+      "fromage",
+      "جبن"
+    ],
+    "rom": [
+      "romaine lettuce",
+      "laitue romaine",
+      "خس روماني"
+    ],
+    "bread": [
+      "bread",
+      "pain",
+      "خبز"
+    ],
+    "single": [
+      "(single size)",
+      "(taille unique)",
+      "(مقاس واحد)"
+    ],
+    "meat": [
+      "Meat",
+      "Viande",
+      "لحم"
+    ],
+    "ws": [
+      "White sauce",
+      "Sauce blanche",
+      "صلصة بيضاء"
+    ],
+    "cheeses": [
+      "Cheeses",
+      "Fromages",
+      "جبن"
+    ],
+    "cs": [
+      "Cheeses (cheddar, rouge, gruyère)",
+      "Fromages (cheddar, rouge, gruyère)",
+      "جبن (شيدر، أحمر، غرويير)"
+    ],
+    "cso": [
+      "Cheese sauce",
+      "Sauce fromagère",
+      "صلصة الجبن"
+    ],
+    "egs": [
+      "Egg",
+      "Œuf",
+      "بيضة"
+    ],
+    "gr": [
+      "Gratinée",
+      "Gratinée",
+      "تغطية بالجبن المذوّب"
+    ],
+    "red": [
+      "Red cheese",
+      "Fromage rouge",
+      "جبن أحمر"
+    ],
+    "gru": [
+      "Gruyère cheese",
+      "Gruyère",
+      "جبن غرويير"
+    ],
+    "cam": [
+      "Camembert cheese",
+      "Camembert",
+      "جبن كامومبير"
+    ],
+    "sal": [
+      "Salad",
+      "Salade",
+      "سلطة"
+    ],
+    "fr": [
+      "Fries",
+      "Frites",
+      "بطاطا مقلية"
+    ],
+    "ri": [
+      "Rice",
+      "Riz",
+      "أرز"
+    ],
+    "mi": [
+      "Minced meat",
+      "Viande hachée",
+      "لحم مفروم"
+    ]
+  },
+  "B": [
+    "tom",
+    "ched",
+    "ol"
+  ],
+  "X": [
+    "tom",
+    "ched",
+    "ol"
+  ],
+  "C": [
+    {
+      "i": "🍕",
+      "n": [
+        "Pizza",
+        "Pizza",
+        "بيتزا"
+      ],
+      "note": [
+        "Sizes: M / L / XL. Margherita, Napolitaine and Végétarienne come in a single size.",
+        "Tailles : M / L / XL. La Margherita, la Napolitaine et la Végétarienne existent en une seule taille.",
+        "المقاسات: M / L / XL. تتوفر مارغريتا ونابوليتانا والنباتية بمقاس واحد."
+      ],
+      "tb": [
+        {
+          "c": "MLX",
+          "r": [
+            [
+              "Margherita",
+              [
+                "tom",
+                "ched",
+                "ol"
+              ],
+              [
+                300
+              ]
+            ],
+            [
+              "Napolitaine",
+              [
+                "tom",
+                "ched",
+                "ol",
+                "anch"
+              ],
+              [
+                350
+              ]
+            ],
+            [
+              "Végétarienne",
+              [
+                "tom",
+                "ched",
+                "ol",
+                "veg",
+                "mush"
+              ],
+              [
+                400
+              ]
+            ],
+            [
+              "Poulet",
+              [
+                "tom",
+                "ched",
+                "ol",
+                "chk"
+              ],
+              [
+                500,
+                900,
+                1500
+              ]
+            ],
+            [
+              "Poulet Fumé",
+              [
+                "tom",
+                "ched",
+                "ol",
+                "smk"
+              ],
+              [
+                550,
+                1000,
+                1650
+              ]
+            ],
+            [
+              "Poulet Marine",
+              [
+                "tom",
+                "ched",
+                "ol",
+                "chk"
+              ],
+              [
+                550,
+                1000,
+                1650
+              ]
+            ],
+            [
+              "Constantina",
+              [
+                "tom",
+                "ched",
+                "ol",
+                "mrg"
+              ],
+              [
+                550,
+                1000,
+                1650
+              ]
+            ],
+            [
+              "Thon",
+              [
+                "tom",
+                "ched",
+                "ol",
+                "tuna"
+              ],
+              [
+                600,
+                1100,
+                1800
+              ]
+            ],
+            [
+              "Calzon",
+              [
+                "tom",
+                "ched",
+                "ol",
+                "mince",
+                "egg"
+              ],
+              [
+                650,
+                1200,
+                1950
+              ]
+            ],
+            [
+              "3 Saisons",
+              [
+                "tom",
+                "ched",
+                "ol",
+                "m3"
+              ],
+              [
+                700,
+                1300,
+                2100
+              ]
+            ],
+            [
+              "3 Fromages",
+              [
+                "tom",
+                "ol",
+                "c3"
+              ],
+              [
+                750,
+                1400,
+                1250
+              ]
+            ],
+            [
+              "4 Saisons",
+              [
+                "tom",
+                "ched",
+                "ol",
+                "chk",
+                "mince",
+                "tuna",
+                "mrg"
+              ],
+              [
+                800,
+                1500,
+                2400
+              ]
+            ]
+          ]
+        }
+      ],
+      "s": [
+        [
+          "meat",
+          200
+        ],
+        [
+          "ws",
+          100
+        ],
+        [
+          "cheeses",
+          200
+        ]
+      ]
+    },
+    {
+      "i": "🍔",
+      "n": [
+        "Burgers",
+        "Burgers",
+        "برغر"
+      ],
+      "tb": [
+        {
+          "c": "P",
+          "r": [
+            [
+              "Burger Poulet Haché",
+              0,
+              [
+                200
+              ]
+            ],
+            [
+              "Burger Poulet Pané",
+              0,
+              [
+                250
+              ]
+            ],
+            [
+              "Burger Viande Hachée",
+              0,
+              [
+                250
+              ]
+            ],
+            [
+              "Big Mac",
+              0,
+              [
+                500
+              ]
+            ],
+            [
+              "Burger Smile",
+              0,
+              [
+                500
+              ]
+            ]
+          ]
+        }
+      ],
+      "s": [
+        [
+          "mi",
+          200
+        ],
+        [
+          "cs",
+          200
+        ],
+        [
+          "cso",
+          100
+        ],
+        [
+          "egs",
+          50
+        ]
+      ]
+    },
+    {
+      "i": "🥪",
+      "n": [
+        "Sandwiches",
+        "Sandwichs",
+        "ساندويتشات"
+      ],
+      "tb": [
+        {
+          "c": "P",
+          "r": [
+            [
+              "Chawarma",
+              0,
+              [
+                300
+              ]
+            ],
+            [
+              "Poulet Mariné",
+              0,
+              [
+                300
+              ]
+            ],
+            [
+              "Poulet Haché",
+              0,
+              [
+                300
+              ]
+            ],
+            [
+              "Kebab Poulet",
+              0,
+              [
+                300
+              ]
+            ],
+            [
+              "Merguez",
+              0,
+              [
+                300
+              ]
+            ],
+            [
+              "Sandwich Abats",
+              0,
+              [
+                350
+              ]
+            ],
+            [
+              "Kebab Viande",
+              0,
+              [
+                300
+              ]
+            ]
+          ]
+        }
+      ],
+      "s": [
+        [
+          "meat",
+          200
+        ],
+        [
+          "cs",
+          150
+        ],
+        [
+          "cso",
+          100
+        ]
+      ]
+    },
+    {
+      "i": "🌯",
+      "n": [
+        "Tacos",
+        "Tacos",
+        "تاكوس"
+      ],
+      "tb": [
+        {
+          "c": "MLX",
+          "r": [
+            [
+              "Tacos Chawarma",
+              0,
+              [
+                400,
+                600,
+                850
+              ]
+            ],
+            [
+              "Tacos Poulet Haché",
+              0,
+              [
+                400,
+                600,
+                850
+              ]
+            ],
+            [
+              "Tacos aux Abats",
+              0,
+              [
+                400,
+                600,
+                850
+              ]
+            ],
+            [
+              "Tacos Viande Hachée",
+              0,
+              [
+                450,
+                650,
+                950
+              ]
+            ],
+            [
+              "Tacos Mixte",
+              0,
+              [
+                450,
+                650,
+                950
+              ]
+            ],
+            [
+              "Tacos Smile",
+              [
+                "single"
+              ],
+              [
+                600
+              ]
+            ]
+          ]
+        }
+      ],
+      "s": [
+        [
+          "gr",
+          "100 / 150 / 200 (M/L/XL)"
+        ],
+        [
+          "cs",
+          "100 / 150 / 200 (M/L/XL)"
+        ],
+        [
+          "cso",
+          50
+        ]
+      ]
+    },
+    {
+      "i": "🥟",
+      "n": [
+        "Soufflet",
+        "Soufflet",
+        "سوفليه"
+      ],
+      "tb": [
+        {
+          "c": "P",
+          "r": [
+            [
+              "Soufflet Poulet",
+              0,
+              [
+                400
+              ]
+            ],
+            [
+              "Soufflet Thon",
+              0,
+              [
+                450
+              ]
+            ],
+            [
+              "Soufflet Viande Hachée",
+              0,
+              [
+                450
+              ]
+            ],
+            [
+              "Soufflet Merguez",
+              0,
+              [
+                450
+              ]
+            ],
+            [
+              "Soufflet Mixte",
+              0,
+              [
+                550
+              ]
+            ],
+            [
+              "Soufflet 3 Fromages",
+              0,
+              [
+                600
+              ]
+            ]
+          ]
+        }
+      ],
+      "s": [
+        [
+          "meat",
+          150
+        ],
+        [
+          "cs",
+          150
+        ],
+        [
+          "cso",
+          50
+        ]
+      ]
+    },
+    {
+      "i": "🍗",
+      "n": [
+        "Chicken dishes",
+        "Plats à base de poulet",
+        "أطباق الدجاج"
+      ],
+      "tb": [
+        {
+          "c": "P",
+          "r": [
+            [
+              "Plat Chawarma",
+              0,
+              [
+                650
+              ]
+            ],
+            [
+              "Plat Escalope Grillé",
+              0,
+              [
+                700
+              ]
+            ],
+            [
+              "Plat Kebab Poulet",
+              0,
+              [
+                700
+              ]
+            ],
+            [
+              "Plat Cuisses Poulet Mariné",
+              0,
+              [
+                700
+              ]
+            ],
+            [
+              "Plat Poulet à la Malinaise",
+              0,
+              [
+                750
+              ]
+            ],
+            [
+              "Plat Poulet Mariné",
+              0,
+              [
+                750
+              ]
+            ],
+            [
+              "Plat Abats",
+              0,
+              [
+                750
+              ]
+            ],
+            [
+              "Plat Poulet à la Crème",
+              0,
+              [
+                850
+              ]
+            ],
+            [
+              "Plat Cordon Bleu",
+              0,
+              [
+                900
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "i": "🥩",
+      "n": [
+        "Meat dishes",
+        "Plats à base de viande",
+        "أطباق اللحوم"
+      ],
+      "tb": [
+        {
+          "c": "P",
+          "r": [
+            [
+              "Plat Kebab Viande",
+              0,
+              [
+                750
+              ]
+            ],
+            [
+              "Plat Steak à Cheval",
+              0,
+              [
+                900
+              ]
+            ],
+            [
+              "Plat Entrecôte de Bœuf",
+              0,
+              [
+                1300
+              ]
+            ],
+            [
+              [
+                "Machawi Smile Food (2 people)",
+                "Machawi Smile Food (2 personnes)",
+                "مشاوي سمايل فود (لشخصين)"
+              ],
+              0,
+              [
+                2500
+              ]
+            ],
+            [
+              [
+                "Machawi Smile Food (3 people)",
+                "Machawi Smile Food (3 personnes)",
+                "مشاوي سمايل فود (لثلاثة أشخاص)"
+              ],
+              0,
+              [
+                3500
+              ]
+            ],
+            [
+              [
+                "Machawi Smile Food (family)",
+                "Machawi Smile Food (familiale)",
+                "مشاوي سمايل فود (للعائلة)"
+              ],
+              0,
+              [
+                5000
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "i": "🍝",
+      "n": [
+        "Pastas",
+        "Pâtes",
+        "المعكرونة"
+      ],
+      "tb": [
+        {
+          "c": "P",
+          "r": [
+            [
+              "Macaronie Thon Rouge",
+              0,
+              [
+                600
+              ]
+            ],
+            [
+              "Farfalle Poulet",
+              0,
+              [
+                600
+              ]
+            ],
+            [
+              "Tagliatelles au Poulet",
+              0,
+              [
+                600
+              ]
+            ]
+          ]
+        }
+      ],
+      "s": [
+        [
+          "red",
+          200
+        ],
+        [
+          "gru",
+          200
+        ],
+        [
+          "cam",
+          150
+        ]
+      ]
+    },
+    {
+      "i": "🧀",
+      "n": [
+        "Gratin",
+        "Gratins",
+        "غراتان"
+      ],
+      "tb": [
+        {
+          "c": "P",
+          "r": [
+            [
+              "Gratin Poulet",
+              0,
+              [
+                600
+              ]
+            ],
+            [
+              "Gratin Viande Hachée",
+              0,
+              [
+                650
+              ]
+            ],
+            [
+              "Gratin Mixte",
+              0,
+              [
+                700
+              ]
+            ],
+            [
+              "Gratin Crevettes",
+              0,
+              [
+                1000
+              ]
+            ]
+          ]
+        }
+      ],
+      "sd": 1,
+      "s": [
+        [
+          "sal",
+          100
+        ],
+        [
+          "fr",
+          100
+        ],
+        [
+          "ri",
+          150
+        ]
+      ]
+    },
+    {
+      "i": "🍲",
+      "n": [
+        "Hot starters",
+        "Entrées chaudes",
+        "مقبلات ساخنة"
+      ],
+      "tb": [
+        {
+          "h": [
+            "Soup",
+            "Soupes",
+            "الشوربات"
+          ],
+          "c": "P",
+          "r": [
+            [
+              "Crème Légumes",
+              0,
+              [
+                250
+              ]
+            ],
+            [
+              "Soupe de Poulet au Fromage",
+              0,
+              [
+                350
+              ]
+            ],
+            [
+              "Soupe de Poisson",
+              0,
+              [
+                400
+              ]
+            ]
+          ]
+        },
+        {
+          "h": [
+            "Bourak (2 pieces)",
+            "Bourak (2 pièces)",
+            "بوراك (قطعتان)"
+          ],
+          "c": "P",
+          "r": [
+            [
+              [
+                "Chicken + Cheese",
+                "Poulet + Fromage",
+                "دجاج + جبن"
+              ],
+              0,
+              [
+                250
+              ]
+            ],
+            [
+              [
+                "Minced Meat + Cheese",
+                "Viande Hachée + Fromage",
+                "لحم مفروم + جبن"
+              ],
+              0,
+              [
+                350
+              ]
+            ],
+            [
+              [
+                "Shrimp",
+                "Crevettes",
+                "جمبري"
+              ],
+              0,
+              [
+                400
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "i": "🥗",
+      "n": [
+        "Cold starters",
+        "Entrées froides",
+        "مقبلات باردة"
+      ],
+      "tb": [
+        {
+          "c": "P",
+          "r": [
+            [
+              "Salade de Riz",
+              [
+                "rice",
+                "corn",
+                "tuna",
+                "egg",
+                "tmt",
+                "peas",
+                "mayo"
+              ],
+              [
+                350
+              ]
+            ],
+            [
+              "Salade Variée",
+              [
+                "fus",
+                "cher",
+                "tuna",
+                "gher",
+                "bol",
+                "egg",
+                "corn",
+                "ch"
+              ],
+              [
+                450
+              ]
+            ],
+            [
+              "Salade César",
+              [
+                "rom",
+                "chk",
+                "bread",
+                "ch",
+                "cher",
+                "mayo"
+              ],
+              [
+                600
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "i": "🍰",
+      "n": [
+        "Desserts",
+        "Desserts",
+        "الحلويات"
+      ],
+      "tb": [
+        {
+          "c": "P",
+          "r": [
+            [
+              "Cheese Cake",
+              0,
+              [
+                350
+              ]
+            ],
+            [
+              "Crème Brûlée",
+              0,
+              [
+                250
+              ]
+            ],
+            [
+              "Tiramisu",
+              0,
+              [
+                200
+              ]
+            ]
+          ]
+        },
+        {
+          "h": [
+            "Crêpes",
+            "Crêpes",
+            "الكريب"
+          ],
+          "c": "MN",
+          "r": [
+            [
+              "Simple",
+              0,
+              [
+                250,
+                300
+              ]
+            ],
+            [
+              "Banane",
+              0,
+              [
+                350,
+                450
+              ]
+            ],
+            [
+              "Ananas",
+              0,
+              [
+                350,
+                450
+              ]
+            ],
+            [
+              "Fraise",
+              0,
+              [
+                400,
+                450
+              ]
+            ],
+            [
+              "Noisette",
+              0,
+              [
+                450,
+                500
+              ]
+            ],
+            [
+              "2 Fruits",
+              0,
+              [
+                400,
+                500
+              ]
+            ],
+            [
+              "3 Fruits",
+              0,
+              [
+                450,
+                550
+              ]
+            ],
+            [
+              "Spécial",
+              0,
+              [
+                550,
+                650
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "i": "🧃",
+      "n": [
+        "Juices",
+        "Jus",
+        "العصائر"
+      ],
+      "tb": [
+        {
+          "c": "P",
+          "r": [
+            [
+              "Jus Fraise",
+              0,
+              [
+                250
+              ]
+            ],
+            [
+              "Jus Banane",
+              0,
+              [
+                250
+              ]
+            ],
+            [
+              "Jus Orange",
+              0,
+              [
+                250
+              ]
+            ],
+            [
+              "Jus Citron",
+              0,
+              [
+                250
+              ]
+            ],
+            [
+              "Jus Mojito",
+              0,
+              [
+                350
+              ]
+            ],
+            [
+              "Jus Cocktail",
+              0,
+              [
+                400
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "i": "🥤",
+      "n": [
+        "Drinks",
+        "Boissons",
+        "المشروبات"
+      ],
+      "tb": [
+        {
+          "c": "P",
+          "r": [
+            [
+              "Boisson Gazeuse",
+              [
+                "1 L"
+              ],
+              [
+                150
+              ]
+            ],
+            [
+              "Jus",
+              [
+                "1 L"
+              ],
+              [
+                150
+              ]
+            ],
+            [
+              "Canette Coca",
+              [
+                "25 cl"
+              ],
+              [
+                100
+              ]
+            ],
+            [
+              "Boisson Coca",
+              [
+                "50 cl"
+              ],
+              [
+                90
+              ]
+            ],
+            [
+              "Boisson Coca",
+              [
+                "33 cl"
+              ],
+              [
+                70
+              ]
+            ],
+            [
+              "Boisson Gazeuse",
+              [
+                "33 cl"
+              ],
+              [
+                60
+              ]
+            ],
+            [
+              "Jus",
+              [
+                "33 cl"
+              ],
+              [
+                70
+              ]
+            ],
+            [
+              "Eau Minérale",
+              [
+                "1.5 L"
+              ],
+              [
+                50
+              ]
+            ],
+            [
+              "Eau Minérale",
+              [
+                "0.5 L"
+              ],
+              [
+                30
+              ]
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "SHOP": {
+    "lat": 36.8063112,
+    "lng": 5.7488661,
+    "url": "https://maps.app.goo.gl/yCwh8jLaycnybaS99",
+    "addr": {
+      "en": "",
+      "fr": "",
+      "ar": ""
+    }
+  },
+  "ZONES": [
+    {
+      "id": "jijel",
+      "fee": 300,
+      "name": [
+        "Jijel (town)",
+        "Jijel (ville)",
+        "جيجل (المدينة)"
+      ]
+    },
+    {
+      "id": "mez",
+      "fee": 450,
+      "name": [
+        "Mezghitane / Haraten",
+        "Mezghitane / Haraten",
+        "مزغيطان / حراتن"
+      ]
+    },
+    {
+      "id": "far",
+      "fee": 600,
+      "name": [
+        "El Aouana / Taher / Kaous",
+        "El Aouana / Taher / Kaous",
+        "العوانة / الطاهير / قاوس"
+      ]
+    }
+  ]
+}

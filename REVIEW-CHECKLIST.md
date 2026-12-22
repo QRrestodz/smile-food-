@@ -1,0 +1,126 @@
+# Smile Food — Review Checklist
+
+Use this after trying the **mock server** (`node dev/mock-server.mjs` → <http://localhost:54321/>,
+admin <http://localhost:54321/admin/>, login `admin@smilefood.test` / `smilefood123`) or after
+going live with Supabase (see `SETUP-GUIDE.md`).
+
+Tick what works; note anything that looks wrong (screenshot + the exact click path helps).
+
+---
+
+## A. Offline mode (empty `config.js` — must be unchanged from before)
+
+Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs` → <http://localhost:54322/>
+
+- [ ] Welcome screen opens, menu shows the original 14 categories / 93 dishes.
+- [ ] Add a dish / choose size / add supplement → cart badge updates → checkout sheet totals correct.
+- [ ] Order button still opens WhatsApp with the order message prefilled.
+- [ ] Language switch EN / FR / AR works and Arabic is right-to-left.
+- [ ] Old local edit mode `?edit=1` still appears and works.
+- [ ] Delivery zones (3) with fees show and apply.
+- [ ] No red errors in the browser console (F12).
+
+## B. Customer site — cloud mode
+
+- [ ] The menu loads (slightly after the page opens) and matches the admin menu.
+- [ ] The local “edit” tools from `?edit=1` are hidden in cloud mode.
+- [ ] Add a dish with a size + supplement → cart shows the right unit price.
+- [ ] Sold-out dish: visible but the add button is disabled / can’t be added.
+- [ ] Checkout: switch Delivery / Pickup — address + zone appear only for delivery; zone fee added to total.
+- [ ] Empty name / bad phone / missing address → clear validation message, nothing sent.
+- [ ] **Place order** → confirmation screen with order number `SF-YYMMDD-NNNN`, items, totals, address, and tracking.
+- [ ] Copy / open **WhatsApp** from the confirmation still works (extra channel).
+- [ ] Close the confirmation → cart is empty, tracking card on the page can find the order by number + phone.
+- [ ] **Track order** card: wrong phone → “not found”; correct number + phone → status, steps, items, address shown.
+- [ ] While the tracking sheet is open, change the status in the admin → it updates by itself within a few seconds.
+- [ ] Refresh the page → order history in “my orders” still shows the order (stored on the device).
+- [ ] Ordering closed (from Settings): customer sees the closed message + WhatsApp link, no order button.
+- [ ] Test on a phone (or narrow window ~390 px): no horizontal scrolling, buttons reachable, sheets full-width.
+- [ ] Arabic: tracking sheet, checkout and menu are RTL and readable (no cut-off labels).
+
+## C. Admin — login & session
+
+- [ ] `/admin/` (with trailing slash) opens the login card; brand colours look right.
+- [ ] Wrong password → inline error, no crash.
+- [ ] Correct login → Orders tab; header shows email, language buttons, bell, Sign out.
+- [ ] Reload page → still signed in, same tab and language.
+- [ ] Sign out → back to login; reload → still logged out.
+- [ ] Arabic → whole dashboard flips RTL (orders, menu, settings, modals). French works too.
+- [ ] No red errors in the console (F12).
+
+## D. Admin — orders
+
+- [ ] Empty state or seeded orders show: number, status chip, time, customer, phone, type (Delivery/Pickup), items with qty + supplements + line totals, subtotal, delivery fee, total, notes, address/zone (delivery only).
+- [ ] Stats cards at top match the visible orders (waiting approval / in progress / orders today / delivered today).
+- [ ] **Place a new order from the customer site (second browser window/tab)** → it appears in the admin within ~4–5 s, chime plays, bell count/Title updates, new card highlighted, toast appears.
+- [ ] Bell button mutes/unmutes the sound (and remembers the choice after reload).
+- [ ] Status flow on a **delivery** order: **Approve → Start preparing → Out for delivery → Delivered**. Buttons offered at each step make sense; done orders move out of Active.
+- [ ] Reject: opens a small modal asking for a reason → order moves to History, customer tracking shows the rejection + note.
+- [ ] Status flow on a **pickup** order: Approve → Preparing → Picked up (Delivered). It never offers “Out for delivery”.
+- [ ] Customer tracking screen reflects each step (within a few seconds while open / on refresh).
+- [ ] Filter chips: Active / Pending / History / All show the right sets; search by number, name, phone filters live; emptying the box restores the list; Refresh reloads.
+- [ ] **Print** opens the print dialog with a clean receipt (number, type, date, customer, phone, address, zone, items, subtotal, fee, total, notes, payment: cash on delivery).
+- [ ] **WhatsApp** button opens a chat with that customer’s number prefilled.
+- [ ] Refresh the page / close & reopen → order list is still correct.
+
+## E. Admin — menu tab
+
+- [ ] Left column lists all categories with emoji and dish counts; selecting one shows it on the right.
+- [ ] Category ▲▼ reorder → order changes in the list and on the customer site after refresh.
+- [ ] Add category (emoji, EN/FR/AR name, optional description) → appears in list + customer site; note ⚠ empty translations fall back.
+- [ ] Edit category → opens prefilled, saving updates the customer site.
+- [ ] Hide category (eye) → category and its dishes disappear on the customer site; show again → they’re back.
+- [ ] Delete category → confirm dialog (mentions dishes) → gone from list and site.
+- [ ] Dish table shows every size column (S/L/XL…) for the group; **edit a price inline** → saved; invalid value (letters / negative / empty) is rejected and the field reverts.
+- [ ] Sold-out toggle → tag appears in admin; customer sees the dish but can’t add it; back in stock → can add again.
+- [ ] Sold-out dish → edit dish modal → checkbox reflects it; hiding a dish works the same way.
+- [ ] Add dish: group, emoji, EN/FR/AR name, optional note, ingredient labels or free-text line, prices per size → appears on the customer site.
+- [ ] Edit dish: prices, name, labels updated on customer site.
+- [ ] Delete dish: confirm → gone from admin and site (past orders keep their item name).
+- [ ] Add group (title + columns like `S, L`) → new size columns appear in the dish table.
+- [ ] Edit group columns → dish prices extend/truncate accordingly.
+- [ ] Reorder groups / delete group (confirm mentions dishes).
+- [ ] Supplements block: edit price (single or `100 / 150 / 200`), add supplement, rename, delete → customer supplement panel shows the new names/prices.
+- [ ] **Ingredients labels** editor: edit a label (EN/FR/AR) → saved; rename a key → dishes using it show the new label; add a new label (`key` + EN/FR/AR); delete → confirm, dishes using it fall back gracefully.
+- [ ] Reload after edits → everything persisted.
+
+## F. Admin — settings tab
+
+- [ ] Online ordering switch: turn **off** → customer site shows closed message + WhatsApp link, place-order button gone. Turn **on** → ordering works again.
+- [ ] WhatsApp number: invalid value rejected with a message; valid → saved (normalised `213…`), customer WhatsApp link uses it.
+- [ ] Currency changed → customer prices show the new currency, then set back to `DA`.
+- [ ] Shop written address (EN/FR/AR), latitude, longitude, Google Maps link → saved and reflected in the customer “Find us / directions” block.
+- [ ] Delivery zones: edit name/fee → customer delivery fee + zone list update; hide a zone → gone from checkout; add a zone → appears; delete → confirm → gone.
+- [ ] Arabic view of settings is RTL and labels align properly.
+
+## G. Mobile / tablet (phone in portrait)
+
+- [ ] Customer site: sticky header nav, category chips, cart button, sheets usable with the thumb.
+- [ ] Admin: tabs stay reachable, cards stack in one column, no zoom-out/horizontal scroll on Orders, Menu, Settings and all modals.
+- [ ] Print on a phone or tablet works via the browser print dialog.
+
+## H. Before handing out the link
+
+- [ ] `supabase/schema.sql` + `seed.sql` ran without errors on the real Supabase project.
+- [ ] Admin user created, **Auto Confirm** done, and added to `public.admins`.
+- [ ] “Allow new users to sign up” turned **off** in Supabase Auth.
+- [ ] `config.js` has the **Project URL** + **anon / publishable key** (never `service_role`).
+- [ ] `/admin/` URL has a trailing slash and loads the login card.
+- [ ] One real test order placed from a phone (mobile data, not Wi-Fi) and received + approved in the admin.
+- [ ] Menu prices checked against the printed menu.
+- [ ] Delivery fees + zones checked.
+- [ ] WhatsApp number checked (click the WhatsApp link from a phone).
+- [ ] Shop address / map pin checked.
+
+---
+
+### Known limitations (by design)
+
+- Payment is **cash on delivery** only (no online payment gateway).
+- New-order alerts rely on the dashboard tab staying open (polling every ~4 s); it is not a push
+  notification when the browser is fully closed.
+- Tracking requires the **order number + phone** (no customer accounts/passwords).
+- Admin is a single shared login (one or more users can be added to `public.admins` if needed).
+- The menu has no product photos beyond emoji labels.
+- Supabase free tier pauses a project after ~1 week with no activity; opening the Supabase
+  dashboard resumes it.

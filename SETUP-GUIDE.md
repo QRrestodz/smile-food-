@@ -1,0 +1,276 @@
+# Smile Food — Setup Guide (online orders + admin dashboard)
+
+This guide takes the site from **offline mode** (static menu + WhatsApp orders) to **cloud mode**
+(orders saved in a database, customer order tracking, admin dashboard to approve orders and edit
+the menu, prices, delivery zones and shop settings).
+
+Everything runs on **free services** — no build step, no server to maintain, no paid API keys.
+
+```
+smile food/
+├── index.html          customer site (works offline AND in cloud mode)
+├── config.js           ← the only file you edit to go live (Supabase URL + anon key)
+├── admin/
+│   ├── index.html      admin dashboard  (open  /admin/  — keep the trailing slash)
+│   ├── admin.css
+│   ├── i18n.js         English / French / Arabic texts
+│   ├── app.js          login, orders, status flow, polling, sound, print
+│   ├── menu.js         menu tab (categories, dishes, prices, supplements, labels)
+│   └── settings.js     settings tab (shop info, WhatsApp, ordering open/closed, zones)
+├── supabase/
+│   ├── install.sql     schema.sql + seed.sql combined  ← paste this one file in Supabase
+│   ├── schema.sql      database tables, security rules, functions
+│   └── seed.sql        your current menu (14 categories, 93 dishes…)
+└── dev/
+    ├── mock-server.mjs local fake Supabase for trying / developing without internet
+    └── build-seed.mjs  regenerates seed.sql from the menu inside index.html
+```
+
+---
+
+## 1. Quick try without any account (mock server)
+
+You need [Node.js](https://nodejs.org) installed (v20 or newer). From the `smile food` folder:
+
+```powershell
+cd "smile food"
+node dev/mock-server.mjs
+```
+
+- Customer site: <http://localhost:54321/>
+- Admin dashboard: <http://localhost:54321/admin/>
+- Mock admin login: **admin@smilefood.test** / **smilefood123** *(mock only — never exists on Supabase)*
+
+The mock server keeps everything in memory (resets when you stop it). To reset it while running:
+`POST http://localhost:54321/__mock/reset`. Port is configurable: `PORT=6000 node dev/mock-server.mjs`.
+
+To preview **offline mode** (exactly what a visitor sees with an empty `config.js`):
+
+```powershell
+$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
+```
+
+→ open <http://localhost:54322/> (admin dashboard is not usable in this mode).
+
+---
+
+## 2. Go live with Supabase (free tier)
+
+Create a free account at <https://supabase.com> and a **New project**. Choose a region near Algeria
+(e.g. Frankfurt `eu-central-1` or Paris `eu-west-3`) and save the database password you pick.
+
+### 2.1 Create the database
+
+In your project: **SQL Editor → New query**.
+
+**Easiest (one paste):** open `supabase/install.sql`, paste the **whole file**, click **Run**.
+It creates the database and loads your menu in one go. You should see “Success”.
+
+*Or run the two files separately:* run `supabase/schema.sql` (creates the tables, rules and
+functions), then run `supabase/seed.sql` (loads your current menu, labels, supplements, delivery
+zones, shop info and WhatsApp number). `install.sql` is simply both files in one.
+
+> Both files are safe to re-run: tables are only created if missing, policies/functions are
+> replaced, and seed rows use `on conflict do nothing` so your later edits in the dashboard are
+> never overwritten.
+
+### 2.2 Create your admin account
+
+The customer site needs **no account** (guests order with name + phone). Customers never log in;
+they track an order with **order number + phone number**.
+
+1. In Supabase: **Authentication → Users → Add user → Create new user**.
+   - Enter your email + a strong password.
+   - Tick **Auto Confirm User** (so Supabase does not require email confirmation).
+   - *(If you don't see the checkbox, after creating the user open the user → “Confirm email”.)*
+2. Still in **SQL Editor**, run (replace the email with yours):
+
+   ```sql
+   insert into public.admins (user_id)
+   select id from auth.users where email = 'you@example.com';
+   ```
+
+3. **Recommended:** **Authentication → Providers (or Sign In / Up) → Email** → turn **off**
+   “Allow new users to sign up”, so nobody can create accounts. Even if someone does, they get
+   **no access** — only IDs listed in `public.admins` can read orders or edit the menu.
+
+To verify: `select * from public.admins;` should show one row.
+To change the password later: **Authentication → Users → … → Reset password** (or just create a
+new user and add it to `admins`; to remove an admin: `delete from public.admins where user_id = '…';`).
+
+### 2.3 Copy the API details into `config.js`
+
+In Supabase: **Project Settings → API** (or **Connect**). Copy:
+
+- **Project URL** → `SUPABASE_URL`  (looks like `https://abcdefghijkl.supabase.co`)
+- **anon / publishable key** → `SUPABASE_ANON_KEY`
+
+Edit `config.js`:
+
+```js
+window.SMILEFOOD_CONFIG = {
+  SUPABASE_URL: "https://abcdefghijkl.supabase.co",
+  SUPABASE_ANON_KEY: "eyJhbGciOi…"
+};
+```
+
+- The first SQL request from each visitor loads the menu and settings from the database.
+- **Never** put the `service_role` / `secret` key in `config.js` — it is public. The anon key is
+  designed to be public; your data is protected by the database rules in `schema.sql`.
+- If you use the newer `sb_publishable_…` key, it works the same way (both the `apikey` header and
+  the `Authorization: Bearer` header are sent, as Supabase expects).
+
+### 2.4 Publish the site
+
+Upload / deploy the `smile food` folder to any static host: Netlify (drag-and-drop works),
+Cloudflare Pages, Vercel, GitHub Pages, or classic cPanel hosting.
+
+Required files: `index.html`, `config.js`, `admin/`. (`supabase/` and `dev/` are not needed online,
+but harmless — you can leave them out.)
+
+- Customer site: `https://your-domain/`
+- Admin dashboard: `https://your-domain/admin/` ← **keep the trailing slash** (the page loads
+  scripts with relative paths).
+
+Opening `index.html` straight from disk (`file://`) may work in some browsers but is not
+recommended — serve it over `http(s)://`.
+
+### 2.5 First live check
+
+1. Open the site → menu should appear (same 14 categories as before).
+2. Add a dish → checkout → choose **Delivery** or **Pickup**, fill name + phone (+ address for
+   delivery) → **Place order** → you get an order number like `SF-261222-0001`.
+3. Open `/admin/` → sign in with the admin email + password → the order appears in **Orders**
+   (within ~4 seconds; a chime plays and a browser notification pops up if you allow it).
+4. Click **Approve**, then the next step buttons, until **Delivered / Picked up**. The customer's
+   tracking screen (opened from the confirmation or the “Track order” card) updates step by step.
+
+---
+
+## 3. Day-to-day use of the dashboard
+
+- **Orders tab**
+  - Filters: *Active* (pending + in progress), *Pending* (waiting for approval), *History*
+    (delivered / rejected), *All*. Search by number, name or phone.
+  - Flow: **Pending → Approved or Rejected → Preparing → Out for delivery → Delivered**.
+    Pickup orders: *Pending → Approved → Preparing → Delivered (picked up)*. Rejecting asks for a
+    reason that the customer sees on the tracking page.
+  - **Print** prints a receipt (fit for an 80 mm thermal printer — the print dialog lets you pick
+    the printer and “Save as PDF”).
+  - **WhatsApp** opens a chat with the customer prefilled (the site still keeps the WhatsApp
+    button as an extra contact channel).
+  - Daily totals at the top: waiting approval, in progress, orders today, delivered today.
+  - Sound alert: bell button in the header toggles the “new order” chime; the browser may also ask
+    permission for desktop notifications.
+  - The dashboard checks for new orders every few seconds while open — leave the tab open on a
+    phone/tablet/PC in the shop.
+- **Menu tab**
+  - Left: categories (reorder with ▲▼, show/hide eye button, add `+ Category`, edit ✎).
+  - Right: for the selected category — category name/emoji/description, dish groups/sections
+    (add, rename, reorder, delete + their column labels like S / L / XL), dishes table with
+    **editable prices** (click a price cell, type, press Enter/Tab), sold-out toggle (⛔/✅ — the
+    dish stays visible on the site but can't be ordered), hide toggle, add/edit dish (name + emoji,
+    description, ingredients labels or free text, prices), **Supplements / extras** (price can be
+    single or per size, e.g. `100 / 150 / 200`), and the **Ingredients labels** editor at the
+    bottom (rename a label to fix a typo everywhere at once; translations per language).
+  - Every change is saved immediately and appears on the customer site on the next page load.
+- **Settings tab**
+  - **Online ordering** on/off: when off, customers see a closed message and the WhatsApp link
+    instead of the order button.
+  - **Shop info**: WhatsApp number (international format without `+`, e.g. `213781673388`),
+    currency, written address per language, GPS coordinates and Google Maps link.
+  - **Delivery zones**: name (EN/FR/AR), fee, show/hide, delete, add. Fees and zones appear at
+    checkout immediately.
+- **Language**: EN / FR / AR buttons in the header (Arabic switches the whole dashboard to
+  right-to-left). Your last language, tab and sound preference are remembered on that device.
+
+---
+
+## 4. Menu & price edits — what’s possible
+
+| Task | Where |
+|---|---|
+| Change a price | Menu tab → click the price in the dish row → Enter |
+| Mark a dish sold out / back in stock | Menu tab → pill button in the dish row |
+| Hide a dish without deleting it | Menu tab → eye button in the dish row |
+| Add / rename / reorder / delete dish | Menu tab → `+ Dish` / ✎ / ▲▼ / Delete |
+| Add / edit / hide / reorder category | Menu tab → category list (left) |
+| Add a size column (S / L / XL…) | Menu tab → group header ✎ → edit its price columns, or `+ Group` |
+| Change / add ingredient labels | Menu tab → dish modal (labels) and the Ingredients labels editor |
+| Category extras / sides (supplements) | Menu tab → Supplements block under the category |
+| Delivery zones & fees | Settings tab → Delivery zones |
+| WhatsApp number, currency, address, map pin | Settings tab → Shop information |
+| Close online ordering (e.g. end of day) | Settings tab → Online ordering |
+
+---
+
+## 5. How it works (for the curious / your future developer)
+
+- **Customer site** (`index.html`): if `config.js` has both values, it fetches the menu + settings
+  through Supabase’s REST API and rebuilds the menu in memory — the rest of the page (cart,
+  checkout sheet, tracking) is the same code as before. If `config.js` is empty, nothing changes:
+  static menu + WhatsApp checkout, and the old `?edit=1` local edit mode still works.
+- **Placing an order** goes through the database function `place_order(p jsonb)`: it **recomputes
+  every price on the server** from the menu tables, validates zone, delivery fee, phone and item
+  availability, then saves the order and returns its number. A tampered price in the browser is
+  ignored.
+- **Tracking** `track_order(number, phone)` requires both the order number and the phone used at
+  checkout. Nobody can list orders or read them without an admin account.
+- **Admin** signs in with Supabase Auth (email + password). The session is stored in the browser
+  (`localStorage`) and refreshed automatically; only users in `public.admins` pass the
+  `is_admin()` check. Status changes go through `update_order_status`, which enforces valid
+  transitions.
+- **New-order alerts**: the dashboard polls orders every ~4 s (`limit 200`) and compares a
+  signature; a WebAudio chime + optional browser Notification fire for new pending orders.
+  No WebSocket/Realtime dependency.
+- **Security summary**: the anon key can read only the public menu (visible rows), settings,
+  place an order and track one order with number + phone. It cannot read/write orders or menu
+  content; all writes require an authenticated admin listed in `admins`.
+
+---
+
+## 6. Testing locally before going live
+
+The repository ships with three test suites that run against the mock server (they need Node 20+
+and a local Chrome for the browser ones — they are development tools for your developer, not
+needed for the site itself):
+
+- API tests: database rules, price recomputation, order flow, admin auth, menu CRUD.
+- Browser tests: offline mode, customer cloud flow, tracking, admin orders flow, menu tab,
+  settings tab, Arabic/French.
+
+Ask your developer to re-run them after any change.
+
+---
+
+## 7. Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Site still uses static menu / WhatsApp only | `config.js` has empty values or wasn't uploaded. Hard-refresh (Ctrl+F5). |
+| Admin login says wrong email/password | User doesn’t exist in Authentication → Users, or password typo. Recreate / reset in Supabase. |
+| Admin login says “not an admin / not authorised” | The user exists but isn’t in `public.admins` — run the `insert into public.admins …` SQL from §2.2. |
+| “Email not confirmed” error at login | In Authentication → Users → user → confirm the email (or recreate with Auto Confirm ticked). |
+| Orders don’t appear in the dashboard | Supabase project may be paused (free tier pauses after ~1 week of inactivity — open the Supabase dashboard to resume). Otherwise check you are on the Orders tab and the project URL in `config.js`. |
+| Customer can’t find their order | They must type the **exact phone number** used at checkout (spaces/dashes are normalised; country format must match). |
+| Site CORS / network errors | Check `SUPABASE_URL` has no trailing slash issues (both work) and the project is not paused. |
+| Dashboard tab shows old menu after editing | Customer page reloads menu on page load; just refresh the customer page. |
+| Free tier limits | Supabase free: 500 MB database, 50k monthly active auth users, project pauses after 1 week idle. For a small restaurant these are far above normal use. |
+| Backup | Supabase Dashboard → Table Editor / Database backups, or export the `orders` table to CSV from the dashboard. |
+
+---
+
+## 8. If you ever change the menu seed
+
+`supabase/seed.sql` was generated from the menu that lives in `index.html`. To regenerate after
+changing the static menu (offline base):
+
+```powershell
+cd "smile food"
+node dev/build-seed.mjs
+```
+
+This rewrites `supabase/seed.sql` and `dev/mock/seed.json`. Then re-run the new `seed.sql` in the
+Supabase SQL editor (existing rows are kept — `on conflict do nothing`). Rows you deleted in the
+dashboard can be re-created by the seed, so only do this when you really want the static menu
+pushed to the database.

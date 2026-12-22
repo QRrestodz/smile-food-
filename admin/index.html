@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#92101f">
+<title>Smile Food — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<div id="boot" class="boot"><span class="spin"></span></div>
+
+<div id="login" class="login" hidden>
+  <form class="login-card" id="loginForm" autocomplete="on" novalidate>
+    <div class="langs" id="loginLangs" role="group" aria-label="Language"></div>
+    <h1 class="login-logo">Smile Food</h1>
+    <p class="login-sub" id="lgSub"></p>
+    <div id="lgErr" class="login-err" role="alert" hidden></div>
+    <div class="f"><label id="lgEmailL" for="lgEmail"></label><input id="lgEmail" type="email" autocomplete="username" dir="ltr" required></div>
+    <div class="f"><label id="lgPassL" for="lgPass"></label><input id="lgPass" type="password" autocomplete="current-password" dir="ltr" required></div>
+    <button id="lgBtn" class="btn prim lgbtn" type="submit"></button>
+    <p class="login-note" id="lgNote"></p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="wrap topin">
+      <div class="brand"><span class="brand-name">Smile Food</span><span class="brand-sub" id="hdSub"></span></div>
+      <nav class="tabs" id="tabs"></nav>
+      <div class="tools">
+        <div class="langs" id="langs" role="group" aria-label="Language"></div>
+        <button id="sndBtn" class="ico" type="button"></button>
+        <button id="outBtn" class="btn sm" type="button"></button>
+      </div>
+    </div>
+  </header>
+  <main id="view" class="wrap main"></main>
+</div>
+
+<div id="ovl" class="ovl" hidden onclick="if(event.target===this)closeModal()"></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="print-area"></div>
+
+<script src="../config.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script src="menu.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>

@@ -1,0 +1,734 @@
+/* =====================================================================
+ * Smile Food — admin dashboard (core: auth, chrome, orders)
+ * Plain JS, no build step, no libraries. Talks to Supabase through its
+ * REST + Auth endpoints (see ../config.js and ../SETUP-GUIDE.md).
+ * ===================================================================== */
+'use strict';
+
+const CFG = window.SMILEFOOD_CONFIG || {};
+const SURL = String(CFG.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+const SKEY = String(CFG.SUPABASE_ANON_KEY || '').trim();
+const CONFIGURED = !!(SURL && SKEY);
+
+const SK = 'smilefood-admin-session-v1';
+const LK = 'smilefood-admin-lang';
+const SDK = 'smilefood-admin-sound';
+const TK = 'smilefood-admin-tab';
+
+function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+let L = (function () {
+  const saved = load(LK);
+  if (saved === 'en' || saved === 'fr' || saved === 'ar') return saved;
+  return ({ ar: 'ar', fr: 'fr' })[String(navigator.language || 'en').slice(0, 2).toLowerCase()] || 'en';
+})();
+
+let session = null;
+try { session = JSON.parse(load(SK) || 'null'); } catch (e) { session = null; }
+if (session && (!session.access_token || !session.refresh_token)) session = null;
+
+const S = {
+  dash: false,
+  tab: (function () { const v = load(TK); return (v === 'orders' || v === 'menu' || v === 'settings') ? v : 'orders'; })(),
+  filter: 'active', search: '',
+  orders: [], ordersLoaded: false, ordersErr: '', ordersSig: '', pendingCount: 0,
+  seen: {}, freshIds: {}, busyOrder: null,
+  menu: { cats: [], groups: [], items: [], sups: [], labels: [], loaded: false },
+  selCat: null, labelsOpen: false,
+  settings: null, zones: [],
+  sound: load(SDK) !== '0',
+  loginErr: ''
+};
+
+/* ---------------- helpers ---------------- */
+const $ = function (id) { return document.getElementById(id); };
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function t(k) { return (D[L] && D[L][k]) || D.en[k] || k; }
+function tf(k, vars) {
+  let s = t(k);
+  Object.keys(vars || {}).forEach(function (v) { s = s.split('{' + v + '}').join(vars[v]); });
+  return s;
+}
+function tx(o) {
+  if (o == null) return '';
+  if (typeof o === 'string') return o;
+  return o[L] || o.en || o.fr || o.ar || '';
+}
+function byPos(a, b) { return (Number(a.position) || 0) - (Number(b.position) || 0); }
+function sortPos(list) { return (list || []).slice().sort(byPos); }
+function money(n) {
+  n = Number(n) || 0;
+  return Math.abs(n - Math.round(n)) < 0.005 ? String(Math.round(n)) : n.toFixed(2);
+}
+function cur() { return (S.settings && S.settings.currency) || 'DA'; }
+function fmtDT(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  if (isNaN(d.getTime())) return '';
+  try {
+    return d.toLocaleString(L === 'ar' ? 'ar-DZ' : L === 'fr' ? 'fr-DZ' : 'en-GB',
+      { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  } catch (e) { return d.toLocaleString(); }
+}
+function ago(ts) {
+  const s = (Date.now() - new Date(ts).getTime()) / 1000;
+  if (!isFinite(s) || s < 60) return t('justNow');
+  const m = Math.floor(s / 60);
+  if (m < 60) return tf('agoMin', { m: m });
+  const h = Math.floor(m / 60);
+  if (h < 24) return tf('agoHr', { h: h });
+  return '';
+}
+function errText(e) {
+  if (e && e.code === 'NETWORK') return t('netErr');
+  return t('loadErr');
+}
+
+/* ---------------- toasts ---------------- */
+function toast(msg, isErr) {
+  const box = $('toasts');
+  if (!box || !msg) return;
+  const el = document.createElement('div');
+  el.className = 'toast' + (isErr ? ' err' : '');
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(function () { try { box.removeChild(el); } catch (e) {} }, isErr ? 4200 : 2200);
+}
+
+/* ---------------- API ---------------- */
+async function api(path, opts) {
+  const o = opts || {};
+  const headers = { 'apikey': SKEY, 'Content-Type': 'application/json' };
+  const tok = o.token !== undefined ? o.token : (session ? session.access_token : SKEY);
+  if (tok) headers['Authorization'] = 'Bearer ' + tok;
+  if (o.prefer) headers['Prefer'] = o.prefer;
+  let res, text;
+  try {
+    res = await fetch(SURL + path, {
+      method: o.method || 'GET', headers: headers,
+      body: o.body !== undefined ? JSON.stringify(o.body) : undefined
+    });
+    text = await res.text();
+  } catch (e) {
+    const err = new Error('NETWORK'); err.code = 'NETWORK'; throw err;
+  }
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (e) {}
+  if (!res.ok) {
+    if (res.status === 401 && !o.noRefresh && !o._retried && session && session.refresh_token) {
+      const ok = await refreshSession();
+      if (ok) { const o2 = Object.assign({}, o, { _retried: true }); return api(path, o2); }
+    }
+    const raw = String((data && (data.message || data.error_description || data.msg || data.error || data.hint)) || ('HTTP ' + res.status));
+    const err = new Error(raw);
+    err.code = raw.split('\n')[0].trim();
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+function rest(table, method, query, body, prefer) {
+  return api('/rest/v1/' + table + (query ? ('?' + query) : ''), { method: method, body: body, prefer: prefer });
+}
+function patchRow(table, idCol, id, patch) {
+  return rest(table, 'PATCH', idCol + '=eq.' + encodeURIComponent(id), patch, 'return=representation');
+}
+function insertRow(table, row) {
+  return rest(table, 'POST', '', row, 'return=representation');
+}
+function deleteRow(table, idCol, id) {
+  return rest(table, 'DELETE', idCol + '=eq.' + encodeURIComponent(id), undefined, 'return=representation');
+}
+
+/* ---------------- session ---------------- */
+function saveSession(s) {
+  session = (s && s.access_token && s.refresh_token) ? s : null;
+  store(SK, session ? JSON.stringify(session) : null);
+}
+async function refreshSession() {
+  if (!session || !session.refresh_token) return false;
+  try {
+    const data = await api('/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', body: { refresh_token: session.refresh_token }, token: SKEY, noRefresh: true
+    });
+    if (!data || !data.access_token) throw new Error('bad refresh');
+    saveSession({
+      access_token: data.access_token,
+      refresh_token: data.refresh_token || session.refresh_token,
+      expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000,
+      email: (data.user && data.user.email) || session.email || ''
+    });
+    return true;
+  } catch (e) {
+    saveSession(null);
+    return false;
+  }
+}
+function onAuthLost() {
+  saveSession(null);
+  closeModal();
+  showLogin(t('sessionExpired'));
+}
+
+/* ---------------- language ---------------- */
+function applyLang() {
+  document.documentElement.lang = L;
+  document.documentElement.dir = L === 'ar' ? 'rtl' : 'ltr';
+}
+function langsHTML() {
+  return ['en', 'fr', 'ar'].map(function (k) {
+    return '<button type="button" class="' + (L === k ? 'on' : '') + '" data-lang="' + k + '" onclick="setLang(\'' + k + '\')" aria-pressed="' + (L === k) + '">' + (k === 'ar' ? 'ع' : k.toUpperCase()) + '</button>';
+  }).join('');
+}
+function setLang(l) {
+  if (l !== 'en' && l !== 'fr' && l !== 'ar') return;
+  L = l;
+  store(LK, L);
+  applyLang();
+  if (S.dash) {
+    closeModal();
+    applyChrome();
+    renderView();
+  } else {
+    renderLogin();
+  }
+  if (S.sound && actx) chime();
+}
+
+/* ---------------- sound ---------------- */
+let actx = null;
+function unlockAudio() {
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+  } catch (e) {}
+}
+function chime() {
+  if (!S.sound) return;
+  try {
+    if (!actx) return;
+    const now = actx.currentTime;
+    [[880, 0], [1318.5, 0.16], [1760, 0.34]].forEach(function (p) {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = p[0];
+      g.gain.setValueAtTime(0.0001, now + p[1]);
+      g.gain.exponentialRampToValueAtTime(0.22, now + p[1] + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + p[1] + 0.6);
+      o.connect(g); g.connect(actx.destination);
+      o.start(now + p[1]); o.stop(now + p[1] + 0.65);
+    });
+  } catch (e) {}
+}
+function toggleSound() {
+  S.sound = !S.sound;
+  store(SDK, S.sound ? '1' : '0');
+  applyChrome();
+  if (S.sound) {
+    unlockAudio();
+    chime();
+    try {
+      if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+    } catch (e) {}
+  }
+}
+
+/* ---------------- modal ---------------- */
+function openModal(title, body, footer) {
+  $('ovl').innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+    '<div class="sheet-h"><div class="sheet-t">' + esc(title) + '</div><button type="button" class="x" onclick="closeModal()" aria-label="' + esc(t('close')) + '">✕</button></div>' +
+    '<div class="sheet-b">' + body + '</div>' +
+    '<div class="sheet-f">' + (footer || '') + '</div></div>';
+  $('ovl').hidden = false;
+  document.body.style.overflow = 'hidden';
+  const f = $('ovl').querySelector('input:not([type=checkbox]):not([readonly]),textarea,select');
+  if (f) setTimeout(function () { try { f.focus(); } catch (e) {} }, 30);
+}
+function closeModal() {
+  const o = $('ovl');
+  if (!o) return;
+  o.hidden = true; o.innerHTML = '';
+  document.body.style.overflow = '';
+}
+function trioHTML(prefix, obj) {
+  return '<div class="frow">' + ['en', 'fr', 'ar'].map(function (k) {
+    return '<div class="f"><label for="' + prefix + '_' + k + '">' + esc(t(k === 'en' ? 'lEn' : k === 'fr' ? 'lFr' : 'lAr')) + '</label>' +
+      '<input id="' + prefix + '_' + k + '" dir="' + (k === 'ar' ? 'rtl' : 'ltr') + '" lang="' + k + '" value="' + esc((obj && obj[k]) || '') + '"></div>';
+  }).join('') + '</div>';
+}
+function readTrio(prefix) {
+  const en = ($(prefix + '_en').value || '').trim();
+  const fr = ($(prefix + '_fr').value || '').trim();
+  const ar = ($(prefix + '_ar').value || '').trim();
+  if (!en && !fr && !ar) return null;
+  const base = en || fr || ar;
+  return { en: base, fr: fr || base, ar: ar || base };
+}
+
+/* ---------------- login / boot ---------------- */
+function showLogin(msg) {
+  S.dash = false;
+  stopPolling();
+  $('boot').hidden = true;
+  $('app').hidden = true;
+  $('login').hidden = false;
+  S.loginErr = msg || '';
+  renderLogin();
+}
+function renderLogin() {
+  applyLang();
+  $('loginLangs').innerHTML = langsHTML();
+  $('lgSub').textContent = t('lgSub');
+  $('lgEmailL').textContent = t('email');
+  $('lgPassL').textContent = t('password');
+  $('lgBtn').textContent = t('signIn');
+  $('lgNote').textContent = t('loginNote');
+  const off = !CONFIGURED;
+  const fields = $('loginForm').querySelectorAll('.f, #lgBtn');
+  for (let i = 0; i < fields.length; i++) fields[i].hidden = off;
+  let msg = S.loginErr || '';
+  if (off) msg = t('notConfigured') + '\n' + t('setupNote');
+  const box = $('lgErr');
+  box.textContent = msg;
+  box.hidden = !msg;
+  box.style.whiteSpace = 'pre-line';
+}
+function showLoginErr(msg) {
+  S.loginErr = msg || '';
+  const box = $('lgErr');
+  box.textContent = S.loginErr;
+  box.hidden = !S.loginErr;
+}
+function loginReset() {
+  const b = $('lgBtn');
+  b.disabled = false;
+  b.textContent = t('signIn');
+}
+async function onLoginSubmit(ev) {
+  ev.preventDefault();
+  if (!CONFIGURED) return;
+  const email = $('lgEmail').value.trim(), pass = $('lgPass').value;
+  if (!email || !pass) { showLoginErr(t('loginErr')); return; }
+  const btn = $('lgBtn');
+  if (btn.disabled) return;
+  btn.disabled = true; btn.textContent = t('signingIn');
+  showLoginErr('');
+  unlockAudio();
+  try {
+    const data = await api('/auth/v1/token?grant_type=password', {
+      method: 'POST', body: { email: email, password: pass }, token: SKEY, noRefresh: true
+    });
+    if (!data || !data.access_token) throw Object.assign(new Error('bad'), { status: 400 });
+    saveSession({
+      access_token: data.access_token, refresh_token: data.refresh_token || '',
+      expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000,
+      email: (data.user && data.user.email) || email
+    });
+    if (!session) throw Object.assign(new Error('bad'), { status: 400 });
+    let admin = false;
+    try { admin = (await api('/rest/v1/rpc/is_admin')) === true; } catch (e) { admin = false; }
+    if (!admin) { saveSession(null); showLoginErr(t('notAdmin')); loginReset(); return; }
+    $('lgPass').value = '';
+    loginReset();
+    enterDash();
+  } catch (e) {
+    showLoginErr(e && e.code === 'NETWORK' ? t('netErr') : t('loginErr'));
+    loginReset();
+  }
+}
+function enterDash() {
+  $('boot').hidden = true;
+  $('login').hidden = true;
+  $('app').hidden = false;
+  S.dash = true;
+  S.orders = []; S.ordersLoaded = false; S.ordersErr = ''; S.ordersSig = '';
+  S.seen = {}; S.freshIds = {}; S.pendingCount = 0; S.busyOrder = null;
+  S.menu = { cats: [], groups: [], items: [], sups: [], labels: [], loaded: false };
+  S.selCat = null; S.settings = null; S.zones = []; S.loginErr = '';
+  applyChrome();
+  loadSettings(true);
+  loadOrders();
+  startPolling();
+  openTab(S.tab, true);
+}
+
+/* ---------------- chrome / tabs ---------------- */
+function applyChrome() {
+  if (!S.dash) return;
+  $('hdSub').textContent = t('brandSub');
+  const tabs = [['orders', 'tabOrders'], ['menu', 'tabMenu'], ['settings', 'tabSettings']];
+  $('tabs').innerHTML = tabs.map(function (x) {
+    const badge = x[0] === 'orders'
+      ? '<span class="badge" id="tabBadge"' + (S.pendingCount ? '' : ' hidden') + '>' + S.pendingCount + '</span>' : '';
+    return '<button type="button" class="tab' + (S.tab === x[0] ? ' on' : '') + '" data-tab="' + x[0] + '" onclick="setTab(\'' + x[0] + '\')">' + esc(t(x[1])) + badge + '</button>';
+  }).join('');
+  $('langs').innerHTML = langsHTML();
+  const sb = $('sndBtn');
+  sb.className = 'ico' + (S.sound ? ' on' : '');
+  sb.textContent = S.sound ? '🔔' : '🔕';
+  sb.title = t(S.sound ? 'soundOn' : 'soundOff');
+  sb.setAttribute('aria-label', t(S.sound ? 'soundOn' : 'soundOff'));
+  sb.setAttribute('aria-pressed', S.sound ? 'true' : 'false');
+  $('outBtn').textContent = t('logout');
+  updateTitle();
+}
+function updateBadge() {
+  const b = $('tabBadge');
+  if (b) { b.textContent = S.pendingCount; b.hidden = !S.pendingCount; }
+}
+function updateTitle() {
+  document.title = (S.pendingCount ? '(' + S.pendingCount + ') ' : '') + 'Smile Food — ' + t('brandSub');
+}
+function setTab(tab) {
+  if (tab !== 'orders' && tab !== 'menu' && tab !== 'settings') return;
+  store(TK, tab);
+  openTab(tab, false);
+}
+function openTab(tab, initial) {
+  if (!S.dash) return;
+  S.tab = tab;
+  closeModal();
+  applyChrome();
+  renderView();
+  if (tab === 'orders') loadOrders();
+  if (tab === 'menu' && !S.menu.loaded) loadMenu();
+  if (tab === 'settings' && !S.settings) loadSettings();
+  if (initial) window.scrollTo(0, 0);
+}
+function renderView() {
+  if (!S.dash) return;
+  const v = $('view');
+  if (S.tab === 'orders') {
+    v.innerHTML = ordersViewHTML();
+    S.ordersSig = ordersSig();
+  } else if (S.tab === 'menu') {
+    v.innerHTML = menuHTML();
+  } else {
+    v.innerHTML = settingsHTML();
+  }
+}
+
+/* ---------------- orders polling ---------------- */
+let pollTimer = null, pollInFlight = false, pollQueued = false;
+function startPolling() {
+  stopPolling();
+  pollTimer = setInterval(function () {
+    if (!document.hidden && S.dash && session) loadOrders();
+  }, 4000);
+}
+function stopPolling() {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+function ordersSig() {
+  return (S.orders || []).map(function (o) { return o.id + ':' + o.status + ':' + (o.updated_at || ''); }).join('|');
+}
+async function loadOrders() {
+  if (!session || !S.dash) return;
+  if (pollInFlight) { pollQueued = true; return; }
+  pollInFlight = true;
+  try {
+    const rows = await api('/rest/v1/orders?select=*,order_items(*)&order=created_at.desc&limit=200');
+    if (!session || !S.dash) return;
+    const fresh = [];
+    (rows || []).forEach(function (o) {
+      if (!S.seen[o.id]) { if (S.ordersLoaded) fresh.push(o); S.seen[o.id] = true; }
+    });
+    S.orders = rows || [];
+    S.ordersLoaded = true;
+    S.ordersErr = '';
+    S.pendingCount = S.orders.filter(function (o) { return o.status === 'pending'; }).length;
+    updateBadge();
+    updateTitle();
+    if (fresh.length) notifyNew(fresh);
+    if (S.tab === 'orders') {
+      const sig = ordersSig();
+      if (sig !== S.ordersSig) renderOrdersList();
+    }
+  } catch (e) {
+    if (!session) return;
+    if (e && e.status === 401) { onAuthLost(); return; }
+    S.ordersErr = errText(e);
+    if (!S.ordersLoaded && S.tab === 'orders') renderView();
+  } finally {
+    pollInFlight = false;
+    if (pollQueued) { pollQueued = false; if (S.dash && session) loadOrders(); }
+  }
+}
+function notifyNew(list) {
+  chime();
+  list.forEach(function (o) { S.freshIds[o.id] = 1; });
+  const first = list[0];
+  const msg = tf('newOrder', { n: first.order_number, name: first.customer_name, total: money(first.total) });
+  toast(msg);
+  try {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      const n = new Notification(t('newOrderTitle'), { body: msg, tag: 'sf-' + first.id });
+      n.onclick = function () { try { window.focus(); n.close(); } catch (e) {} };
+    }
+  } catch (e) {}
+}
+
+/* ---------------- orders view ---------------- */
+function statsHTML() {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const o = S.orders || [];
+  const today = o.filter(function (x) { return new Date(x.created_at).getTime() >= start; });
+  const rev = today.filter(function (x) { return x.status === 'delivered'; }).reduce(function (a, x) { return a + (Number(x.total) || 0); }, 0);
+  const pen = o.filter(function (x) { return x.status === 'pending'; }).length;
+  const prog = o.filter(function (x) { return x.status === 'approved' || x.status === 'preparing' || x.status === 'out_for_delivery'; }).length;
+  const cnt = today.filter(function (x) { return x.status !== 'rejected'; }).length;
+  return '<div class="stat hot"><b>' + pen + '</b><span>' + esc(t('statPending')) + '</span></div>' +
+    '<div class="stat"><b>' + prog + '</b><span>' + esc(t('statProgress')) + '</span></div>' +
+    '<div class="stat"><b>' + cnt + '</b><span>' + esc(t('statToday')) + '</span></div>' +
+    '<div class="stat ok"><b>' + money(rev) + ' <small class="cur">' + esc(cur()) + '</small></b><span>' + esc(t('statRevenue')) + '</span></div>';
+}
+function ordersViewHTML() {
+  const chips = [['active', 'fActive'], ['pending', 'fPending'], ['history', 'fHistory'], ['all', 'fAll']];
+  return '<div class="stats" id="ostats">' + (S.ordersLoaded ? statsHTML() : '') + '</div>' +
+    '<div class="filters">' +
+      '<div class="chips" role="group">' + chips.map(function (c) {
+        return '<button type="button" class="chip' + (S.filter === c[0] ? ' on' : '') + '" onclick="setFilter(\'' + c[0] + '\')">' + esc(t(c[1])) + '</button>';
+      }).join('') + '</div>' +
+      '<input class="inp" id="osearch" type="search" placeholder="' + esc(t('searchPh')) + '" aria-label="' + esc(t('searchPh')) + '" value="' + esc(S.search) + '" oninput="S.search=this.value;renderOrdersList()">' +
+      '<button type="button" class="btn sm" onclick="manualRefresh()">' + esc(t('refresh')) + '</button>' +
+    '</div>' +
+    '<div id="olist" class="orders">' + ordersListHTML() + '</div>';
+}
+function setFilter(f) {
+  S.filter = f;
+  const chips = document.querySelectorAll('.chips .chip');
+  const order = ['active', 'pending', 'history', 'all'];
+  for (let i = 0; i < chips.length; i++) chips[i].classList.toggle('on', order[i] === f);
+  renderOrdersList();
+}
+function manualRefresh() {
+  loadOrders();
+  if (S.tab === 'menu') loadMenu();
+  if (S.tab === 'settings') loadSettings();
+}
+function renderOrdersList() {
+  if (S.tab !== 'orders' || !S.dash) return;
+  const st = $('ostats'), ol = $('olist');
+  if (!st || !ol) return;
+  st.innerHTML = S.ordersLoaded ? statsHTML() : '';
+  ol.innerHTML = ordersListHTML();
+  S.freshIds = {};
+  S.ordersSig = ordersSig();
+}
+function ordersListHTML() {
+  if (!S.ordersLoaded) {
+    return S.ordersErr ? '<div class="empty">' + esc(S.ordersErr) + '</div>' : '<div class="empty"><span class="spin"></span></div>';
+  }
+  const q = (S.search || '').trim().toLowerCase();
+  let list = S.orders.filter(function (o) {
+    const f = S.filter;
+    if (f === 'active' && !(o.status === 'pending' || o.status === 'approved' || o.status === 'preparing' || o.status === 'out_for_delivery')) return false;
+    if (f === 'pending' && o.status !== 'pending') return false;
+    if (f === 'history' && !(o.status === 'delivered' || o.status === 'rejected')) return false;
+    if (q) {
+      const hay = (o.order_number + ' ' + o.customer_name + ' ' + (o.customer_phone || '') + ' ' + (o.address || '')).toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+  if (S.filter === 'active' || S.filter === 'pending') list = list.slice().sort(function (a, b) { return new Date(a.created_at) - new Date(b.created_at); });
+  else list = list.slice().sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); });
+  if (!list.length) return '<div class="empty">' + esc(t('emptyOrders')) + '</div>';
+  return list.map(orderCardHTML).join('');
+}
+function orderCardHTML(o) {
+  const items = (o.order_items || []).slice().sort(byPos);
+  const active = o.status === 'pending' || o.status === 'approved' || o.status === 'preparing' || o.status === 'out_for_delivery';
+  const c = esc(cur());
+  let h = '<article class="ocard s-' + esc(o.status) + (S.freshIds && S.freshIds[o.id] ? ' fresh' : '') + '" data-oid="' + esc(o.id) + '">';
+  h += '<div class="ohead"><span class="ono">' + esc(o.order_number) + '</span>' +
+    '<span class="pill st-' + esc(o.status) + '">' + esc(t('st_' + o.status)) + '</span>' +
+    '<span class="pill type">' + esc(t('type_' + o.type)) + '</span>' +
+    '<span class="otime">' + esc(fmtDT(o.created_at)) + (active ? ' · ' + esc(ago(o.created_at)) : '') + '</span></div>';
+  h += '<div class="ocust"><b>' + esc(o.customer_name) + '</b>' +
+    '<a href="tel:' + esc(o.customer_phone) + '">📞 ' + esc(o.customer_phone) + '</a>' +
+    (o.language ? '<span class="pillo">' + esc(String(o.language).toUpperCase()) + '</span>' : '') + '</div>';
+  if (o.type === 'delivery') {
+    let loc = '';
+    if (o.address) loc += '<span>' + esc(o.address) + '</span>';
+    if (o.zone_name) loc += '<span class="pillo">' + esc(t('lblZone')) + ': ' + esc(tx(o.zone_name)) + '</span>';
+    if (o.location_lat != null && o.location_lng != null) {
+      loc += '<a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' +
+        encodeURIComponent(o.location_lat + ',' + o.location_lng) + '">📍 ' + esc(t('map')) + '</a>';
+    }
+    if (!loc) loc = '<span class="muted">' + esc(t('noAddr')) + '</span>';
+    h += '<div class="oline addr">' + loc + '</div>';
+  }
+  if (o.notes) h += '<div class="onotes"><b>' + esc(t('lblNotes')) + '</b>' + esc(o.notes) + '</div>';
+  h += '<div class="oitems">' + items.map(function (it) {
+    const sup = (it.supplements || []).map(function (s) { return tx(s.name); }).filter(Boolean).join(', ');
+    return '<div class="oitem"><span class="oq">' + it.qty + '×</span>' +
+      '<span class="onm">' + esc(tx(it.name)) + (it.size_label ? ' <em>(' + esc(it.size_label) + ')</em>' : '') +
+      (sup ? '<small>+ ' + esc(sup) + '</small>' : '') + '</span>' +
+      '<b>' + money(it.line_total) + ' ' + c + '</b></div>';
+  }).join('') + '</div>';
+  h += '<div class="otot">' +
+    '<span>' + esc(t('lblSub')) + ': <b>' + money(o.subtotal) + '</b></span>' +
+    (o.type === 'delivery' ? '<span>' + esc(t('lblFee')) + ': <b>' + money(o.delivery_fee) + '</b></span>' : '') +
+    '<span class="grand">' + esc(t('lblTotal')) + ': ' + money(o.total) + ' ' + c + '</span></div>';
+  if (o.status === 'rejected' && o.status_note) h += '<div class="orej"><b>' + esc(t('lblReason')) + ':</b> ' + esc(o.status_note) + '</div>';
+  h += '<div class="oacts">' + orderActionsHTML(o) + '</div></article>';
+  return h;
+}
+function orderActionsHTML(o) {
+  const busy = S.busyOrder === o.id ? ' disabled' : '';
+  const out = [];
+  function add(st, cls, key) {
+    out.push('<button type="button" class="btn ' + cls + '"' + busy + ' onclick="orderAct(\'' + esc(o.id) + '\',\'' + st + '\')">' + esc(t(key)) + '</button>');
+  }
+  if (o.status === 'pending') { add('approved', 'prim', 'actApprove'); add('rejected', 'danger', 'actReject'); }
+  else if (o.status === 'approved') { add('preparing', 'prim', 'actPrepare'); add('rejected', 'danger', 'actReject'); }
+  else if (o.status === 'preparing') {
+    if (o.type === 'pickup') add('delivered', 'prim', 'actDeliver'); else add('out_for_delivery', 'prim', 'actOut');
+    add('rejected', 'danger', 'actReject');
+  } else if (o.status === 'out_for_delivery') { add('delivered', 'prim', 'actDeliver'); }
+  out.push('<button type="button" class="btn sm" onclick="printOrder(\'' + esc(o.id) + '\')">🖨 ' + esc(t('actPrint')) + '</button>');
+  out.push('<a class="btn sm wa" href="' + esc(waLink(o)) + '" target="_blank" rel="noopener">' + esc(t('actWa')) + '</a>');
+  return out.join('');
+}
+function waLink(o) {
+  const p = String(o.customer_phone || '').replace(/\D/g, '');
+  const intl = p.charAt(0) === '0' ? '213' + p.slice(1) : p;
+  return 'https://wa.me/' + intl + '?text=' + encodeURIComponent(waMsg(o));
+}
+function waMsg(o) {
+  const items = (o.order_items || []).slice().sort(byPos).map(function (it) {
+    return it.qty + ' × ' + tx(it.name) + (it.size_label ? ' (' + it.size_label + ')' : '');
+  });
+  return tf('waMsg', { name: o.customer_name, number: o.order_number }) +
+    items.join('\n') + '\n' + t('lblTotal') + ': ' + money(o.total) + ' ' + cur() + '\n' + t('waThanks');
+}
+function orderAct(id, status) {
+  if (status === 'rejected') { openRejectModal(id); return; }
+  setOrderStatus(id, status);
+}
+function openRejectModal(id) {
+  const o = S.orders.find(function (x) { return x.id === id; });
+  if (!o) return;
+  const body = '<p class="muted" style="margin:0 0 12px">' + esc(o.order_number) + ' — ' + esc(o.customer_name) + ' · ' + money(o.total) + ' ' + esc(cur()) + '</p>' +
+    '<div class="f"><label for="rejNote">' + esc(t('rejectHint')) + '</label><textarea id="rejNote" maxlength="300" placeholder="' + esc(t('rejectPh')) + '"></textarea></div>';
+  openModal(t('rejectTitle'), body,
+    '<button type="button" class="btn" onclick="closeModal()">' + esc(t('cancel')) + '</button>' +
+    '<button type="button" class="btn danger" id="rejBtn" onclick="doReject(\'' + esc(id) + '\')">' + esc(t('rejectConfirm')) + '</button>');
+}
+function doReject(id) {
+  const ta = $('rejNote');
+  const note = ta ? ta.value.trim() : '';
+  const btn = $('rejBtn');
+  if (btn) btn.disabled = true;
+  setOrderStatus(id, 'rejected', note);
+}
+function setOrderStatus(id, status, note) {
+  if (S.busyOrder) return;
+  const o = S.orders.find(function (x) { return x.id === id; });
+  if (!o) return;
+  S.busyOrder = id;
+  renderOrdersList();
+  api('/rest/v1/rpc/update_order_status', {
+    method: 'POST', body: { p_order_id: id, p_status: status, p_note: note || null }
+  }).then(function (res) {
+    S.busyOrder = null;
+    closeModal();
+    const now = (res && res.updated_at) || new Date().toISOString();
+    o.status = status; o.updated_at = now; o[status + '_at'] = now;
+    o.status_note = status === 'rejected' ? ((note || '').trim() || null) : null;
+    S.pendingCount = S.orders.filter(function (x) { return x.status === 'pending'; }).length;
+    updateBadge(); updateTitle();
+    toast(t('orderUpdated'));
+    renderOrdersList();
+    loadOrders();
+  }).catch(function (e) {
+    S.busyOrder = null;
+    closeModal();
+    if (e && (e.code === 'BAD_TRANSITION' || e.code === 'NOT_FOUND')) toast(t('orderChanged'), true);
+    else toast(e && e.code === 'NETWORK' ? t('netErr') : t('saveErr'), true);
+    renderOrdersList();
+    loadOrders();
+  });
+}
+
+/* ---------------- print receipt ---------------- */
+function printOrder(id) {
+  const o = S.orders.find(function (x) { return x.id === id; });
+  if (!o) return;
+  const items = (o.order_items || []).slice().sort(byPos);
+  const c = esc(cur());
+  let h = '<h1>Smile Food</h1><div class="ph">' + esc(fmtDT(o.created_at)) + '</div>';
+  h += '<div class="pr"><div class="li"><b>' + esc(t('rcOrder')) + '</b><span>' + esc(o.order_number) + '</span></div>' +
+    '<div class="li"><span>' + esc(t('rcType')) + '</span><span>' + esc(t('type_' + o.type)) + '</span></div>' +
+    '<div class="li"><span>' + esc(t('rcDate')) + '</span><span>' + esc(fmtDT(o.created_at)) + '</span></div></div>';
+  h += '<div class="pr"><div class="li"><b>' + esc(t('rcCustomer')) + '</b><span>' + esc(o.customer_name) + '</span></div>' +
+    '<div class="li"><span>' + esc(t('rcPhone')) + '</span><span dir="ltr">' + esc(o.customer_phone) + '</span></div>';
+  if (o.type === 'delivery') {
+    if (o.address) h += '<div class="li"><span>' + esc(t('rcAddr')) + '</span><span>' + esc(o.address) + '</span></div>';
+    if (o.zone_name) h += '<div class="li"><span>' + esc(t('rcZone')) + '</span><span>' + esc(tx(o.zone_name)) + '</span></div>';
+  }
+  h += '</div><div class="pr">';
+  items.forEach(function (it) {
+    const sup = (it.supplements || []).map(function (s) { return tx(s.name); }).filter(Boolean).join(', ');
+    h += '<div class="li"><span>' + it.qty + ' × ' + esc(tx(it.name)) + (it.size_label ? ' (' + esc(it.size_label) + ')' : '') +
+      (sup ? '<small>+ ' + esc(sup) + '</small>' : '') + '</span><span>' + money(it.line_total) + '</span></div>';
+  });
+  h += '</div><div class="pr">' +
+    '<div class="li"><span>' + esc(t('rcSub')) + '</span><span>' + money(o.subtotal) + ' ' + c + '</span></div>' +
+    (o.type === 'delivery' ? '<div class="li"><span>' + esc(t('rcFee')) + '</span><span>' + money(o.delivery_fee) + ' ' + c + '</span></div>' : '') +
+    '<div class="li big"><span>' + esc(t('rcTotal')) + '</span><span>' + money(o.total) + ' ' + c + '</span></div></div>';
+  if (o.notes) h += '<div class="pr"><b>' + esc(t('rcNotes')) + ':</b> ' + esc(o.notes) + '</div>';
+  h += '<div class="pr center"><small>' + esc(t('rcCod')) + '</small><br><small>' + esc(t('rcThanks')) + '</small></div>';
+  $('print-area').innerHTML = h;
+  window.print();
+}
+
+/* ---------------- logout ---------------- */
+async function logout() {
+  const s = session;
+  saveSession(null);
+  closeModal();
+  stopPolling();
+  S.dash = false;
+  $('app').hidden = true;
+  if (s && CONFIGURED) {
+    try { await api('/auth/v1/logout', { method: 'POST', token: s.access_token, noRefresh: true }); } catch (e) {}
+  }
+  showLogin('');
+}
+
+/* ---------------- boot ---------------- */
+async function init() {
+  applyLang();
+  $('loginForm').addEventListener('submit', onLoginSubmit);
+  $('outBtn').addEventListener('click', logout);
+  $('sndBtn').addEventListener('click', toggleSound);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && S.dash && session) { loadOrders(); if (S.tab === 'menu') loadMenu(); }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && !$('ovl').hidden) closeModal();
+  });
+  if (!CONFIGURED) { showLogin(''); return; }
+  if (!session) { showLogin(''); return; }
+  try {
+    if (session.expires_at && session.expires_at - Date.now() < 60000) {
+      const ok = await refreshSession();
+      if (!ok) { showLogin(t('sessionExpired')); return; }
+    }
+    const admin = await api('/rest/v1/rpc/is_admin');
+    if (admin !== true) { saveSession(null); showLogin(t('notAdmin')); return; }
+    enterDash();
+  } catch (e) {
+    if (e && e.status === 401) { saveSession(null); showLogin(t('sessionExpired')); return; }
+    // network hiccup at boot: keep the session so a reload/retry still works
+    showLogin(e && e.code === 'NETWORK' ? t('netErr') : t('sessionExpired'));
+  }
+}
+init();
