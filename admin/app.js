@@ -182,7 +182,7 @@ function applyLang() {
 }
 function langsHTML() {
   return ['en', 'fr', 'ar'].map(function (k) {
-    return '<button type="button" class="' + (L === k ? 'on' : '') + '" data-lang="' + k + '" onclick="setLang(\'' + k + '\')" aria-pressed="' + (L === k) + '">' + (k === 'ar' ? 'ع' : k.toUpperCase()) + '</button>';
+    return '<button type="button" class="' + (L === k ? 'on' : '') + '" data-lang="' + k + '" onclick="setLang(\'' + k + '\')" aria-pressed="' + (L === k) + '">' + (k === 'ar' ? 'عربي' : k.toUpperCase()) + '</button>';
   }).join('');
 }
 function setLang(l) {
