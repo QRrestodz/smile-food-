@@ -28,6 +28,8 @@ a{color:var(--cr)}
 .login-card .f{text-align:start}
 .login-err{margin:0 0 12px;padding:10px 12px;border:1px solid var(--bad);background:var(--badbg);color:var(--bad);border-radius:4px;font-size:13px;text-align:start}
 .login-note{margin:14px 0 0;font-size:12px;color:var(--mu)}
+.login-app{display:inline-block;margin-top:12px;padding:8px 15px;border:1px solid var(--ln);border-radius:999px;background:#fff7df;color:var(--cr);font:600 12.5px var(--sans);text-decoration:none}
+.login-app:hover{border-color:var(--ye);background:#fff3cf}
 .login .langs{display:inline-flex;justify-content:center}
 .login .f label{display:block;margin-bottom:4px;font:700 10.5px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
 .login .f input{width:100%;padding:10px 12px;border:1px solid var(--ln);border-radius:4px;background:#fffdf8;font:14px var(--sans);color:var(--ink)}

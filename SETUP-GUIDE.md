@@ -186,6 +186,22 @@ recommended — serve it over `http(s)://`.
 
 ---
 
+### Android app for the phone (optional)
+
+The dashboard can be installed as a real app on Android (about 65 KB, Android 7+):
+
+- **Download link:** <https://qrrestodz.github.io/smile-food-/admin-app/SmileFoodAdmin.apk>
+  (also linked from the bottom of the admin login page: “📲 Get the Android app (APK)”).
+- On the phone: open the link → download → tap the file → allow “Install unknown apps” for the
+  browser if asked → **Install** → **Open** → log in with your admin email + password.
+- The app is the live dashboard wrapped in a full-screen shell (same updates as the website, no
+  address bar). Printing opens Android’s print dialog (printer or *Save as PDF*); WhatsApp and
+  Google Maps links open in their apps; there is a “No internet” page with *Try again*.
+- **iPhone:** APK files don’t install on iOS — open the admin link in Safari and use
+  *Share → Add to Home Screen* instead.
+- Source, build script and signing notes: `admin-app/README.md`. The signing key lives outside the
+  repository (`smile-food-admin-signing/`) — **back it up**; future updates must use the same key.
+
 ## 4. Menu & price edits — what’s possible
 
 | Task | Where |

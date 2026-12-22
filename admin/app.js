@@ -287,6 +287,7 @@ function renderLogin() {
   $('lgPassL').textContent = t('password');
   $('lgBtn').textContent = t('signIn');
   $('lgNote').textContent = t('loginNote');
+  $('lgApp').textContent = t('getApp');
   const off = !CONFIGURED;
   const fields = $('loginForm').querySelectorAll('.f, #lgBtn');
   for (let i = 0; i < fields.length; i++) fields[i].hidden = off;

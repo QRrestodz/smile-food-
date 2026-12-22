@@ -93,6 +93,19 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 - [ ] Delivery zones: edit name/fee → customer delivery fee + zone list update; hide a zone → gone from checkout; add a zone → appears; delete → confirm → gone.
 - [ ] Arabic view of settings is RTL and labels align properly.
 
+## F2. Android app (optional)
+
+- [ ] On an Android phone, open <https://qrrestodz.github.io/smile-food-/admin-app/SmileFoodAdmin.apk>
+      (or tap “📲 Get the Android app (APK)” on the admin login page) → the APK downloads.
+- [ ] Tapping the file offers to install it (after allowing “Install unknown apps” once).
+- [ ] App icon = chef-hat emblem on cream; opens straight to the admin login (no address bar).
+- [ ] Log in → dashboard loads; orders arrive and the chime plays.
+- [ ] Print on an order → Android print dialog opens (printer or Save as PDF).
+- [ ] WhatsApp button opens WhatsApp with the customer chat; the map link opens Maps.
+- [ ] Turn on airplane mode → the app shows “No internet connection” + **Try again**; turning
+      data back on and tapping Try again reloads the dashboard.
+- [ ] Back button goes back inside the page / exits cleanly.
+
 ## G. Mobile / tablet (phone in portrait)
 
 - [ ] Customer site: sticky header nav, category chips, cart button, sheets usable with the thumb.

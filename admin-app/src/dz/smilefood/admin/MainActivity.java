@@ -1,0 +1,225 @@
+package dz.smilefood.admin;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.ProgressBar;
+import android.widget.Toast;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * Smile Food Admin — small Android wrapper around the online dashboard.
+ * Loads https://qrrestodz.github.io/smile-food-/admin/ in a WebView and adds:
+ *  - window.print() support (Android print / Save as PDF)
+ *  - external links (WhatsApp, Google Maps…) open in the matching app
+ *  - a friendly offline page with Retry
+ */
+public class MainActivity extends Activity {
+
+    private static final String START_URL = "https://qrrestodz.github.io/smile-food-/admin/";
+    private static final String HOME_HOST = "qrrestodz.github.io";
+    private static final String HOME_PREFIX = "https://qrrestodz.github.io/smile-food-/admin/";
+
+    // Injected after every page load:
+    //  - route window.print() to Android's print service
+    //  - send links that leave the dashboard to the external browser / apps
+    private static final String HOOK_JS =
+        "(function(){if(window.__sfAppHook)return;window.__sfAppHook=true;" +
+        "window.print=function(){try{AndroidApp.printPage();}catch(e){}};" +
+        "document.addEventListener('click',function(ev){" +
+        "var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a)return;" +
+        "var href=a.getAttribute('href')||'';if(!/^https?:/i.test(href))return;" +
+        "if(href.indexOf('" + HOME_PREFIX + "')===0)return;" +
+        "ev.preventDefault();try{AndroidApp.openExternal(href);}catch(e){}" +
+        "},true);})();";
+
+    private WebView web;
+    private ProgressBar bar;
+
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        FrameLayout root = new FrameLayout(this);
+
+        web = new WebView(this);
+        web.setBackgroundColor(Color.parseColor("#f7f1e6"));
+        root.addView(web, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        int barH = Math.max(6, Math.round(3 * getResources().getDisplayMetrics().density));
+        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, barH);
+        blp.gravity = Gravity.TOP;
+        bar.setLayoutParams(blp);
+        root.addView(bar);
+
+        setContentView(root);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            getWindow().setStatusBarColor(Color.parseColor("#92101f"));
+        }
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false); // lets the new-order chime play
+        s.setJavaScriptCanOpenWindowsAutomatically(false);
+        s.setSupportMultipleWindows(false);
+        s.setUserAgentString(s.getUserAgentString() + " SmileFoodAdminApp/1.0");
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+
+        web.addJavascriptInterface(new Bridge(), "AndroidApp");
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onProgressChanged(WebView view, int newProgress) {
+                bar.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
+                bar.setProgress(newProgress);
+            }
+        });
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri u = request.getUrl();
+                String host = u.getHost();
+                if (host != null && host.equalsIgnoreCase(HOME_HOST)) return false;
+                openExternalUrl(u);
+                return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                bar.setVisibility(View.GONE);
+                if (url != null && url.startsWith(HOME_PREFIX)) {
+                    view.evaluateJavascript(HOOK_JS, null);
+                }
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request.isForMainFrame()) showOfflinePage();
+            }
+        });
+
+        if (savedInstanceState != null) {
+            web.restoreState(savedInstanceState);
+        } else {
+            web.loadUrl(START_URL);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (web != null) web.saveState(outState);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (web != null && web.canGoBack()) {
+            web.goBack();
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) {
+            web.removeJavascriptInterface("AndroidApp");
+            web.destroy();
+            web = null;
+        }
+        super.onDestroy();
+    }
+
+    /* ---------------- bridge exposed to the page as window.AndroidApp ---------------- */
+
+    private class Bridge {
+        @JavascriptInterface
+        public void printPage() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { doPrint(); }
+            });
+        }
+
+        @JavascriptInterface
+        public void openExternal(final String url) {
+            if (url == null) return;
+            runOnUiThread(new Runnable() {
+                @Override public void run() { openExternalUrl(Uri.parse(url)); }
+            });
+        }
+    }
+
+    private void doPrint() {
+        try {
+            PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+            if (pm == null || web == null) return;
+            String job = "Smile Food " + new SimpleDateFormat("HH:mm", Locale.US).format(new Date());
+            PrintDocumentAdapter adapter = web.createPrintDocumentAdapter(job);
+            pm.print(job, adapter, new PrintAttributes.Builder().build());
+        } catch (Exception e) {
+            Toast.makeText(this, "Print is not available on this device", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void openExternalUrl(Uri uri) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, uri);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "No app can open this link", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            // ignore any other intent error
+        }
+    }
+
+    private void showOfflinePage() {
+        if (web == null) return;
+        String html =
+            "<!doctype html><html><head><meta charset='utf-8'>" +
+            "<meta name='viewport' content='width=device-width,initial-scale=1'>" +
+            "<style>html,body{margin:0;height:100%;background:#f7f1e6;color:#2a1a17;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}" +
+            "body{display:flex;align-items:center;justify-content:center;text-align:center}" +
+            "div{padding:28px;max-width:340px}h1{font-size:21px;margin:0 0 10px;color:#92101f}" +
+            "p{color:#7a6860;font-size:15px;line-height:1.55;margin:0 0 22px}" +
+            "button{background:#92101f;color:#fff;border:0;border-radius:12px;padding:13px 34px;font-size:16px;font-weight:600;font-family:inherit}" +
+            "</style></head><body><div>" +
+            "<h1>No internet connection</h1>" +
+            "<p>Could not reach the Smile Food dashboard.<br>Check your connection and try again.</p>" +
+            "<button onclick=\"location.href='" + START_URL + "'\">Try again</button>" +
+            "</div></body></html>";
+        web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
+    }
+}
