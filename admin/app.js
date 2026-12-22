@@ -18,6 +18,9 @@ const TK = 'smilefood-admin-tab';
 function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
 function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 
+// True when the page runs inside the Smile Food Admin Android app (window.AndroidApp bridge).
+const NATIVE = !!(window.AndroidApp && typeof window.AndroidApp.testAlert === 'function');
+
 let L = (function () {
   const saved = load(LK);
   if (saved === 'en' || saved === 'fr' || saved === 'ar') return saved;
@@ -197,7 +200,7 @@ function setLang(l) {
   } else {
     renderLogin();
   }
-  if (S.sound && actx) chime();
+  if (!NATIVE && S.sound && actx) chime();
 }
 
 /* ---------------- sound ---------------- */
@@ -230,12 +233,19 @@ function toggleSound() {
   applyChrome();
   if (S.sound) {
     unlockAudio();
-    chime();
+    if (!NATIVE) chime();
     try {
-      if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+      if (!NATIVE && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission();
     } catch (e) {}
   }
 }
+function nativeTestAlert() {
+  try { if (NATIVE) window.AndroidApp.testAlert(); } catch (e) {}
+}
+// Unlock WebAudio on the first tap/keypress (mobile browsers block audio until a gesture).
+['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+  try { document.addEventListener(ev, unlockAudio, { passive: true }); } catch (e) {}
+});
 
 /* ---------------- modal ---------------- */
 function openModal(title, body, footer) {
@@ -320,6 +330,9 @@ async function onLoginSubmit(ev) {
   showLoginErr('');
   unlockAudio();
   try {
+    if (!NATIVE && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+  } catch (e) {}
+  try {
     const data = await api('/auth/v1/token?grant_type=password', {
       method: 'POST', body: { email: email, password: pass }, token: SKEY, noRefresh: true
     });
@@ -374,6 +387,8 @@ function applyChrome() {
   sb.title = t(S.sound ? 'soundOn' : 'soundOff');
   sb.setAttribute('aria-label', t(S.sound ? 'soundOn' : 'soundOff'));
   sb.setAttribute('aria-pressed', S.sound ? 'true' : 'false');
+  const tb = $('tstBtn');
+  if (tb) { tb.hidden = !NATIVE; tb.textContent = t('testAlert'); }
   $('outBtn').textContent = t('logout');
   updateTitle();
 }
@@ -418,7 +433,7 @@ let pollTimer = null, pollInFlight = false, pollQueued = false;
 function startPolling() {
   stopPolling();
   pollTimer = setInterval(function () {
-    if (!document.hidden && S.dash && session) loadOrders();
+    if (S.dash && session) loadOrders();
   }, 4000);
 }
 function stopPolling() {
@@ -460,11 +475,14 @@ async function loadOrders() {
   }
 }
 function notifyNew(list) {
-  chime();
+  if (!NATIVE) chime();
   list.forEach(function (o) { S.freshIds[o.id] = 1; });
   const first = list[0];
   const msg = tf('newOrder', { n: first.order_number, name: first.customer_name, total: money(first.total) });
   toast(msg);
+  // Inside the Android app the native background service rings/vibrates + posts the
+  // system notification; the page only shows the toast so there is no double sound.
+  if (NATIVE) return;
   try {
     if ('Notification' in window && Notification.permission === 'granted') {
       const n = new Notification(t('newOrderTitle'), { body: msg, tag: 'sf-' + first.id });
@@ -711,7 +729,11 @@ async function init() {
   $('outBtn').addEventListener('click', logout);
   $('sndBtn').addEventListener('click', toggleSound);
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && S.dash && session) { loadOrders(); if (S.tab === 'menu') loadMenu(); }
+    if (!document.hidden && S.dash && session) {
+      unlockAudio();
+      loadOrders();
+      if (S.tab === 'menu') loadMenu();
+    }
   });
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape' && !$('ovl').hidden) closeModal();

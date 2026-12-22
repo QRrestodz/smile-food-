@@ -894,3 +894,54 @@ on conflict (id) do nothing;
 
 notify pgrst, 'reload schema';
 commit;
+
+-- =====================================================================
+-- New-order feed for the admin Android app (same as supabase/order-push.sql)
+-- =====================================================================
+drop trigger if exists trg_orders_push on public.orders;
+drop function if exists public.notify_new_order_push();
+
+create or replace function public.watch_orders(p_since timestamptz default null)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'now_ms', (extract(epoch from now()) * 1000)::bigint,
+    'orders', coalesce((
+      select jsonb_agg(x.j order by x.created_ms)
+      from (
+        select
+          jsonb_build_object(
+            'order_number', t.order_number,
+            'total', t.total,
+            'type', t.type,
+            'currency', t.currency,
+            'created_ms', t.created_ms
+          ) as j,
+          t.created_ms
+        from (
+          select
+            o.order_number,
+            o.total,
+            o.type,
+            coalesce((select s.currency from public.restaurant_settings s limit 1), 'DA') as currency,
+            (extract(epoch from o.created_at) * 1000)::bigint as created_ms
+          from public.orders o
+          where p_since is not null
+            and o.created_at > p_since
+            and o.created_at > now() - interval '24 hours'
+          order by o.created_at desc
+          limit 30
+        ) t
+      ) x
+    ), '[]'::jsonb)
+  );
+$$;
+
+revoke all on function public.watch_orders(timestamptz) from public;
+grant execute on function public.watch_orders(timestamptz) to anon, authenticated;
+
+notify pgrst, 'reload schema';

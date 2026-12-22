@@ -199,30 +199,36 @@ The dashboard can be installed as a real app on Android (about 65 KB, Android 7+
 - The app is the live dashboard wrapped in a full-screen shell (same updates as the website, no
   address bar). Printing opens Android’s print dialog (printer or *Save as PDF*); WhatsApp and
   Google Maps links open in their apps; there is a “No internet” page with *Try again*.
-- **Background new-order notifications:** the admin app keeps a connection open in the background,
-  so **new orders ring, vibrate and pop up even when the app is closed or swiped away** (and after
-  a phone reboot). The notification shows the order number, total and Delivery / Pickup.
+- **Background new-order notifications (v2.0.0 — rebuilt, HTTPS polling):** the admin app checks
+  the order feed every 5 seconds in a background service, so **new orders ring, vibrate and pop
+  up even when the app is closed or swiped away** (and after a phone reboot). The notification
+  shows the order number, total and Delivery / Pickup.
   - **Required one-time step:** in Supabase → **SQL Editor**, run `supabase/order-push.sql`
-    (creates the trigger that broadcasts every new order). Safe to re-run.
-  - When the app asks for notification permission, tap **Allow**. A quiet “Order alerts are on”
-    notification stays in the status bar while the watcher runs (required by Android).
+    (creates the `watch_orders` function and removes the old Realtime trigger). Safe to re-run.
+    If it was not run, the ongoing notification says *“Order alerts need setup — run
+    supabase/order-push.sql in Supabase”*.
+  - When the app asks for notification permission, tap **Allow**. A quiet “Order alerts are on —
+    watching for new orders” notification stays in the status bar while the watcher runs
+    (required by Android); it changes to *connection problem* if the phone is offline.
   - Each new order rings with the phone’s **alarm sound** for up to 12 seconds and vibrates
     strongly (works even if the ringer is on silent / vibrate), plus shows the pop-up notification.
-    After installing version 1.0.4 the app posts one **“Order alerts are working”** test alert.
-    To test anytime: pull down the status bar, expand the ongoing **“Order alerts are on”**
-    notification and tap **Test sound**. If even that is silent, check that alarm volume is not
-    zero and that Do Not Disturb is not blocking alarms. On Android 13+ the app asks for
-    notification permission on first launch; if it was denied, it offers *Open settings*.
-  - **Keep it alive in the background:** on launch (v1.0.5) the app shows a *“Keep order alerts
-    running”* dialog → tap **Allow background** and allow it (or set *Settings → Apps → Smile
-    Food Admin → Battery → Unrestricted*); on Xiaomi / Huawei / Oppo / Vivo also tap **Autostart**
-    and enable Smile Food Admin. A 15-minute watchdog alarm restarts the watcher if the phone
-    stops it. Avoid *Force stop* in Settings — Android does not allow any app to restart after a
-    force stop until it is opened again. Opening the app once re-arms everything.
+    After installing version 2.0.0 the app posts one **“Order alerts are working”** test alert.
+    To test anytime: pull down the status bar, expand the ongoing notification and tap
+    **Test sound**, or tap **Test alert** in the dashboard header. If even that is silent, check
+    that alarm volume is not zero and that Do Not Disturb is not blocking alarms. On Android 13+
+    the app asks for notification permission on first launch; if it was denied, it offers
+    *Open settings*.
+  - **Keep it alive in the background:** on launch the app shows a *“Keep order alerts running”*
+    dialog → tap **Allow background** and allow it (or set *Settings → Apps → Smile Food Admin →
+    Battery → Unrestricted*); on Xiaomi / Huawei / Oppo / Vivo also tap **Autostart** and enable
+    Smile Food Admin. A 15-minute watchdog alarm restarts the watcher if the phone stops it.
+    Avoid *Force stop* in Settings — Android does not allow any app to restart after a force
+    stop until it is opened again. Opening the app once re-arms everything.
   - If alerts still stop when the app is swiped away, check whether the permanent “Order alerts
     are on” notification is still in the status bar — if it disappeared, the phone’s battery /
     autostart settings are killing the background service.
-  - The alert sends only order number, total, type and currency (no customer name/phone/address).
+  - The order feed returns only order number, total, type, currency and creation time (no
+    customer name/phone/address).
 - **iPhone:** APK files don’t install on iOS — open the admin link in Safari and use
   *Share → Add to Home Screen* instead.
 - Source, build script and signing notes: `admin-app/README.md`. The signing key lives outside the

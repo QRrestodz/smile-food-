@@ -42,9 +42,9 @@ import java.util.Locale;
  *  - window.print() support (Android print / Save as PDF)
  *  - external links (WhatsApp, Google Maps…) open in the matching app
  *  - a friendly offline page with Retry
- *  - background new-order alerts: OrderWatchService keeps a realtime connection open
+ *  - background new-order alerts: OrderWatchService polls the Supabase order feed
  *    (even after the app is swiped away or the phone reboots) and posts a high-priority
- *    notification with sound and vibration for every new order.
+ *    notification with alarm sound and vibration for every new order.
  */
 public class MainActivity extends Activity {
 
@@ -104,7 +104,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false); // lets the new-order chime play
         s.setJavaScriptCanOpenWindowsAutomatically(false);
         s.setSupportMultipleWindows(false);
-        s.setUserAgentString(s.getUserAgentString() + " SmileFoodAdminApp/1.0");
+        s.setUserAgentString(s.getUserAgentString() + " SmileFoodAdminApp/2.0");
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
 
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
@@ -167,9 +167,9 @@ public class MainActivity extends Activity {
         // Starts (or keeps) the background watcher. Harmless to call every time the app opens.
         OrderWatchService.start(this);
         BootReceiver.schedule(this);
-        // One test alert after installing v1.0.5, so the admin can hear/feel that sound works.
-        if (OrderWatchService.hasNotificationPermission(this) && !sp.getBoolean("test_v4", false)) {
-            sp.edit().putBoolean("test_v4", true).apply();
+        // One test alert after installing v2.0.0, so the admin can hear/feel that sound works.
+        if (OrderWatchService.hasNotificationPermission(this) && !sp.getBoolean("test_v5", false)) {
+            sp.edit().putBoolean("test_v5", true).apply();
             OrderWatchService.postTestAlert(this);
         }
         ensureBatteryExemption(sp);
@@ -300,8 +300,8 @@ public class MainActivity extends Activity {
         SharedPreferences sp = getSharedPreferences(OrderWatchService.PREFS, MODE_PRIVATE);
         // If the admin turned notifications on in Settings and came back, arm the alerts + test once.
         if (OrderWatchService.hasNotificationPermission(this)) {
-            if (!sp.getBoolean("test_v4", false)) {
-                sp.edit().putBoolean("test_v4", true).apply();
+            if (!sp.getBoolean("test_v5", false)) {
+                sp.edit().putBoolean("test_v5", true).apply();
                 OrderWatchService.start(this);
                 OrderWatchService.postTestAlert(this);
             }
@@ -323,13 +323,20 @@ public class MainActivity extends Activity {
         boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
         if (granted) {
             OrderWatchService.start(this);
-            getSharedPreferences(OrderWatchService.PREFS, MODE_PRIVATE).edit().putBoolean("test_v4", true).apply();
+            getSharedPreferences(OrderWatchService.PREFS, MODE_PRIVATE).edit().putBoolean("test_v5", true).apply();
             OrderWatchService.postTestAlert(this);
             Toast.makeText(this, "Order alerts are on — new orders will ring even when the app is closed.",
                     Toast.LENGTH_LONG).show();
         } else {
             showNotifSettingsDialog();
         }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        OrderWatchService.stopAlertSound();
     }
 
     @Override
@@ -373,6 +380,14 @@ public class MainActivity extends Activity {
             if (url == null) return;
             runOnUiThread(new Runnable() {
                 @Override public void run() { openExternalUrl(Uri.parse(url)); }
+            });
+        }
+
+        /** Called by the "Test alert" button in the dashboard header (Android app only). */
+        @JavascriptInterface
+        public void testAlert() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { OrderWatchService.postTestAlert(MainActivity.this); }
             });
         }
     }

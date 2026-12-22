@@ -19,47 +19,57 @@ What the app adds on top of opening the site in a browser:
 - works with the phone's back button
 - new-order chime is allowed to play without tapping first
 
-## Background new-order alerts
+## Background new-order alerts (v2.0.0 — rebuilt)
 
-How it works: a database trigger broadcasts each new order on a Supabase Realtime topic
-(`smilefood-orders-admin` — only order number, total, type and currency are sent, no customer
-details). The app runs a lightweight foreground service (`OrderWatchService`) that stays
-connected to that topic, so a new order arrives even when the app was swiped away or the phone
-was rebooted. The service shows a quiet permanent “Order alerts are on” notification while it
-runs (Android requires this for always-on background services).
+The old WebSocket/Realtime listener was replaced by a much simpler, sturdier **HTTPS polling**
+system:
+
+- **Server side:** the database function `public.watch_orders(p_since)` returns the server
+  clock (`now_ms`) and only the orders created after `p_since` — just order number, total,
+  type, currency and creation time (no customer details; last 24 h, max 30 rows). The old
+  Realtime broadcast trigger is removed by the same SQL file.
+- **Phone side:** a foreground service (`OrderWatchService`) calls that function every
+  **5 seconds** over plain HTTPS (`WatchApi`) with a partial wake lock, compares the result
+  with a cursor + list of already-seen order numbers stored on the phone, and for every new
+  order posts a high-priority notification and rings/vibrates via `AlertPlayer` (the phone's
+  alarm sound for 12 s on the alarm stream + a long vibration pattern, even when the ringer
+  is silent). The cursor uses the **server clock**, so a wrong phone clock cannot break it.
+  If the phone was offline or the service was stopped, missed orders from the last 24 h are
+  caught up as soon as it runs again.
+- The service shows a quiet permanent **“Order alerts are on — watching for new orders”**
+  notification (it switches to *connection problem* / *run supabase/order-push.sql* if the
+  checks fail) with a **Test sound** action. `BootReceiver` restarts the service after reboot
+  / app update and a 15-minute watchdog alarm revives it if the phone stopped it.
 
 **One-time setup (required):** run [`../supabase/order-push.sql`](../supabase/order-push.sql) once
-in Supabase → **SQL Editor** → Run. Without this trigger no push is sent. Re-running is safe.
+in Supabase → **SQL Editor** → Run. It creates `watch_orders` and removes the old trigger.
+Without it the app shows *“Order alerts need setup — run supabase/order-push.sql in Supabase”*.
+Re-running is safe.
 
 **On the phone:**
 
-1. Install this update over the old app (same signing key → data kept), open it once.
-2. On Android 13+ tap **Allow** when asked about notifications (a toast confirms
-   “Order alerts are on”).
-3. **v1.0.4 (reliable sound + vibration):** in addition to the system notification, every
-   new order (and the test alert) plays the phone's **alarm sound** through a direct
-   `MediaPlayer` on the alarm stream — so it is audible even when the ringer is on silent
-   or vibrate-only — and vibrates directly with `Vibrator` using a long ring pattern (the
-   `VIBRATE` permission was added in v1.0.3). It rings for 12 seconds or until the app is
-   opened. Opening the app the first time after updating prompts for notification
-   permission (Android 13+); if it is denied, a dialog offers *Open settings*. The first
-   launch also posts one *“Order alerts are working”* test alert. To test anytime, expand
-   the ongoing **“Order alerts are on”** notification in the status bar and tap **Test
-   sound**. (If even the alarm test is silent, check that alarm volume is not zero and that
-   Do Not Disturb is not blocking alarms.)
-4. **v1.0.5 (stays alive when the app is closed):** on launch the app now shows a
-   *“Keep order alerts running”* dialog if the phone is still allowed to stop background apps:
-   **Allow background** opens the system “run in the background” prompt (allow it /
-   *Unrestricted*), **Autostart** opens the Xiaomi / Huawei / Oppo / Vivo / Samsung autostart
-   screen when available. Once allowed, the app confirms with a test alert. A repeating
-   15-minute watchdog alarm (`BootReceiver`) revives `OrderWatchService` if the phone stopped
-   it, and the service restarts after reboot / app update. Android cannot wake an app that was
-   **force-stopped** from Settings → Force stop, so avoid Force stop. Opening the app once
-   re-arms everything.
+1. Install v2.0.0 over the old app (same signing key → data kept), open it once.
+2. On Android 13+ tap **Allow** when asked about notifications. If notifications were denied
+   earlier, a dialog offers *Open settings*.
+3. If asked, tap **Allow background** for the system “run in the background” prompt, and on
+   Xiaomi / Huawei / Oppo / Vivo / Samsung tap **Autostart** and enable Smile Food Admin.
+   A toast + test alert confirms background usage is allowed.
+4. The first launch posts one *“Order alerts are working”* test alert. To test anytime:
+   expand the ongoing **“Order alerts are on”** notification → **Test sound**, or tap
+   **Test alert** in the dashboard header (Android app only).
+5. For a test with the app closed: swipe the admin app away from recent apps, place an order
+   from the customer site, and the phone should ring/vibrate within ~5 seconds.
+
+Android cannot wake an app that was **force-stopped** from Settings → Force stop; avoid Force
+stop, and opening the app once re-arms everything. If sound is silent, check that alarm volume
+is not zero and that Do Not Disturb is not blocking alarms.
+
+> Inside the Android app the dashboard suppresses its own WebAudio chime and browser
+> notification, so there is no double sound — the native service is the single alert source.
 
 The dashboard itself is the same live page — login, orders, menu, settings, colours, languages
 (EN / FR / AR) all stay in sync with the website. Nothing is stored on the phone except the login
-session.
+session and the alert cursor (last checked server time + recent order numbers).
 
 > The APK is rebuilt from source in this folder — no analytics, no ads, no third-party libraries.
 
@@ -87,8 +97,9 @@ admin-app/
 ├── AndroidManifest.xml
 ├── src/dz/smilefood/admin/
 │   ├── MainActivity.java        WebView wrapper (print, external links, offline page, permission prompt)
-│   ├── OrderWatchService.java   foreground service: realtime connection + new-order notifications
-│   ├── MiniWs.java              minimal TLS WebSocket client (no third-party libraries)
+│   ├── OrderWatchService.java   foreground service: polls the order feed every 5 s + notifications
+│   ├── WatchApi.java            HTTPS call to the Supabase RPC public.watch_orders (plain HttpClient)
+│   ├── AlertPlayer.java         alarm ringtone (12 s) + long vibration for new orders / test alert
 │   ├── BootReceiver.java        restarts the watcher after reboot / app update + 15-min watchdog
 │   └── TestAlertReceiver.java   "Test sound" action on the ongoing notification
 ├── res/mipmap-*/ic_launcher.png launcher icons
@@ -98,9 +109,10 @@ admin-app/
 └── SmileFoodAdmin.apk           built app (served at /smile-food-/admin-app/…)
 ```
 
-The server side of the alerts is in `../supabase/order-push.sql` (trigger on `public.orders` →
-`realtime.send`). The Supabase URL and publishable key are duplicated in `OrderWatchService.java`
-— update them there too if the project ever changes.
+The server side of the alerts is in `../supabase/order-push.sql` (function
+`public.watch_orders` + removal of the old trigger). The Supabase URL and publishable key are
+duplicated in `WatchApi.java` — update them there too if the project ever changes. No
+third-party libraries, no Firebase, no WebSocket.
 
 ## Updating the app
 
