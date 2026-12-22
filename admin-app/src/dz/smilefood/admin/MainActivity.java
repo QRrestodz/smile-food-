@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
     //  - send links that leave the dashboard to the external browser / apps
     private static final String HOOK_JS =
         "(function(){if(window.__sfAppHook)return;window.__sfAppHook=true;" +
+        "try{var st=document.createElement('style');st.textContent='.login-app{display:none!important}';document.head.appendChild(st);}catch(e){}" +
         "window.print=function(){try{AndroidApp.printPage();}catch(e){}};" +
         "document.addEventListener('click',function(ev){" +
         "var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a)return;" +

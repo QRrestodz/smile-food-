@@ -17,6 +17,8 @@ smile food/
 │   ├── app.js          login, orders, status flow, polling, sound, print
 │   ├── menu.js         menu tab (categories, dishes, prices, supplements, labels)
 │   └── settings.js     settings tab (shop info, WhatsApp, ordering open/closed, zones)
+├── admin-app/          Android app for the admin (source, build.ps1, SmileFoodAdmin.apk)
+├── customer-app/       Android app for customers (source, build.ps1, SmileFood.apk)
 ├── supabase/
 │   ├── install.sql     schema.sql + seed.sql combined  ← paste this one file in Supabase
 │   ├── schema.sql      database tables, security rules, functions
@@ -201,6 +203,19 @@ The dashboard can be installed as a real app on Android (about 65 KB, Android 7+
   *Share → Add to Home Screen* instead.
 - Source, build script and signing notes: `admin-app/README.md`. The signing key lives outside the
   repository (`smile-food-admin-signing/`) — **back it up**; future updates must use the same key.
+
+### Android app for customers (optional)
+
+Customers can install the menu & online ordering as an app too (about 65 KB, Android 7+):
+
+- **Download link:** <https://qrrestodz.github.io/smile-food-/customer-app/SmileFood.apk>
+  (also a “Get our Android app” card on the welcome page of the site, in EN / FR / AR).
+- Same live site in a full-screen shell: no address bar, own icon (Smile Food), call buttons open
+  the phone dialer, WhatsApp opens WhatsApp, map links open Google Maps, “No internet” page with
+  *Try again*. Cart, order history and tracking work as on the website.
+- Inside the app, the “Get our Android app” card is hidden automatically.
+- Source, build script and notes: `customer-app/README.md`. Signed with the same key as the admin
+  app. On iPhone, customers use Safari → *Share → Add to Home Screen*.
 
 ## 4. Menu & price edits — what’s possible
 

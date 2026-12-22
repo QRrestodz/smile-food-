@@ -93,7 +93,9 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 - [ ] Delivery zones: edit name/fee → customer delivery fee + zone list update; hide a zone → gone from checkout; add a zone → appears; delete → confirm → gone.
 - [ ] Arabic view of settings is RTL and labels align properly.
 
-## F2. Android app (optional)
+## F2. Android apps (optional)
+
+### Admin app
 
 - [ ] On an Android phone, open <https://qrrestodz.github.io/smile-food-/admin-app/SmileFoodAdmin.apk>
       (or tap “📲 Get the Android app (APK)” on the admin login page) → the APK downloads.
@@ -105,6 +107,18 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 - [ ] Turn on airplane mode → the app shows “No internet connection” + **Try again**; turning
       data back on and tapping Try again reloads the dashboard.
 - [ ] Back button goes back inside the page / exits cleanly.
+
+### Customer app
+
+- [ ] Welcome page shows a “Get our Android app” card below “Track my order” (EN / FR / AR texts).
+- [ ] Opening <https://qrrestodz.github.io/smile-food-/customer-app/SmileFood.apk> (or tapping the
+      card) downloads `SmileFood.apk`; it installs after allowing “Install unknown apps” once.
+- [ ] App opens the live site full-screen (welcome page, no address bar, no browser UI); the
+      “Get our Android app” card is **not** shown inside the app.
+- [ ] Menu, cart, checkout → Place order works; the confirmation shows the order number.
+- [ ] Call buttons open the phone dialer; WhatsApp opens WhatsApp; Google Maps opens Maps.
+- [ ] Airplane mode → “No internet connection” + **Try again** works after re-enabling data.
+- [ ] Back button navigates inside the site / exits cleanly.
 
 ## G. Mobile / tablet (phone in portrait)
 

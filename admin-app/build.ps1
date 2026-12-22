@@ -69,6 +69,7 @@ try {
   # 9. verify
   & (Join-Path $bt 'apksigner.bat') verify --print-certs $Out | Select-Object -First 4
   if ($LASTEXITCODE -ne 0) { throw 'apksigner verify failed' }
+  Remove-Item "$Out.idsig" -Force -ErrorAction SilentlyContinue
   "OK -> $Out ($([math]::Round((Get-Item $Out).Length / 1KB)) KB)"
 } finally {
   Pop-Location
