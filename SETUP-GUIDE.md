@@ -145,7 +145,7 @@ recommended — serve it over `http(s)://`.
 3. Open `/admin/` → sign in with the admin email + password → the order appears in **Orders**
    (within ~4 seconds; a chime plays and a browser notification pops up if you allow it).
 4. Click **Approve**, then the next step buttons, until **Delivered / Picked up**. The customer's
-   tracking screen (opened from the confirmation or the “Track order” card) updates step by step.
+   tracking screen (opened from the confirmation or the “Track my order” button in the menu header) updates step by step.
 
 ---
 

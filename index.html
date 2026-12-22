@@ -32,6 +32,11 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .ph a+a{background:#f5b800;color:#5a0a14;border-color:#f5b800}
 .bar a+a{background:var(--ye);color:#3a0a10;border-color:var(--ye)}
 .ph svg,.bar svg{width:17px;height:17px;fill:currentColor}
+.trkw{display:flex;justify-content:center;margin-top:12px}
+.trkw:empty{display:none}
+.trkb{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--cr);background:#fffdf9;color:var(--cr);font:700 14px var(--sans);letter-spacing:.05em;padding:10px 22px;border-radius:999px;cursor:pointer}
+.trkb svg{width:17px;height:17px;fill:currentColor}
+.trkb:hover,.trkb:focus{border-color:var(--ye);background:#fff3cf}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);background:color-mix(in srgb,var(--bg) 86%,transparent);border-bottom:1px solid var(--ln);display:flex;overflow-x:auto;white-space:nowrap;padding:0 8px}
 nav a:first-child{margin-inline-start:auto}nav a:last-child{margin-inline-end:auto}
 nav a{flex:none;text-decoration:none;color:var(--ink);padding:15px 12px 13px;font:600 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;border-bottom:2px solid transparent}
@@ -253,11 +258,8 @@ body.editing .hint{color:var(--cr);font-weight:600}
 .trk-tot{display:flex;justify-content:space-between;margin-top:6px;padding-top:8px;border-top:1px solid var(--ln);font:700 16px var(--sans)}.trk-tot b{color:var(--cr)}
 .trk-auto{margin:8px 0 0;text-align:center;font-size:11.5px;color:var(--mu)}
 .trk-msg{font-size:14px;margin:6px 0;color:var(--ink)}
-.wb.t{background:#fffdf9;color:#2a1a17;border:2px solid var(--cr)}
-.wb.t i{background:var(--cr);color:#ffd23f}
-.wb.g{background:#fff7df;color:#2a1a17;border:2px solid #f5b800;text-decoration:none;margin-top:12px}
+.wb.g{background:#fff7df;color:#2a1a17;border:2px solid #f5b800;text-decoration:none}
 .wb.g i{background:#f5b800;color:#5a0a14}
-.wb.t+.wb.g{margin-top:12px}
 </style>
 </head>
 <body>
@@ -273,6 +275,7 @@ body.editing .hint{color:var(--cr);font-weight:600}
 <p class="hero" id="hero"></p>
 <p class="cl" id="cl"></p>
 <div class="ph"><a href="tel:0673455742"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 013 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.300 0 .700-.2 1l-2.300 2.200z"/></svg>0673455742</a><a href="tel:0799917014"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 013 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.300 0 .700-.2 1l-2.300 2.200z"/></svg>0799917014</a></div>
+<div class="trkw" id="trkw"></div>
 </div>
 <nav id="nav"></nav>
 <main id="m"></main>
@@ -356,7 +359,7 @@ const MI='<svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z
 function go(f){wel.hidden=true;app.hidden=false;scrollTo(0,0);if(f){const h=document.querySelector('.hint');if(h){h.classList.remove('flash');void h.offsetWidth;h.classList.add('flash');setTimeout(()=>h.scrollIntoView({block:'center'}),60)}}}
 function home(){wel.hidden=false;app.hidden=true;scrollTo(0,0)}
 function rw(){const u=U[L];
-wel.innerHTML=`<div class="bg"><b class="pt"></b><i></i><i></i><i></i></div><div class="wl"><div class="wtop">${Object.keys(LN).map(k=>`<button class="${k===L?'on':''}" onclick="L='${k}';r()">${LN[k]}</button>`).join('')}</div><img class="wlogo" alt="Smile Food" src="${document.querySelector('.logo').src}"><div class="wt">${u.wt}</div><p class="ws">${u.ws}</p><div class="wc"><button class="wb p" onclick="go(0)"><i>${MI}</i><span><b>${u.b1}</b><small>${u.b1s}</small></span></button><button class="wb w" onclick="go(1)"><i>${WI}</i><span><b>${u.b2}</b><small>${u.b2s}</small></span></button><div class="wb c"><i>${PI}</i><span><b>${u.b3}</b><small>${u.b3s}</small><em><a href="tel:0673455742">0673455742</a><a href="tel:0799917014">0799917014</a></em></span></div></div>${CLOUD_ON?`<button class="wb t" onclick="cloudTrackOpen()"><i>${TRK}</i><span><b>${u.track}</b><small>${u.trackS}</small></span></button>`:''}<a class="wb g wapk" href="customer-app/SmileFood.apk" download="SmileFood.apk"><i>${AND}</i><span><b>${u.app}</b><small>${u.appS}</small></span></a><div class="wh">${u.how}</div><ol class="st">${u.steps.map(x=>`<li>${x}</li>`).join('')}</ol></div>`}
+wel.innerHTML=`<div class="bg"><b class="pt"></b><i></i><i></i><i></i></div><div class="wl"><div class="wtop">${Object.keys(LN).map(k=>`<button class="${k===L?'on':''}" onclick="L='${k}';r()">${LN[k]}</button>`).join('')}</div><img class="wlogo" alt="Smile Food" src="${document.querySelector('.logo').src}"><div class="wt">${u.wt}</div><p class="ws">${u.ws}</p><div class="wc"><button class="wb p" onclick="go(0)"><i>${MI}</i><span><b>${u.b1}</b><small>${u.b1s}</small></span></button><button class="wb w" onclick="go(1)"><i>${WI}</i><span><b>${u.b2}</b><small>${u.b2s}</small></span></button><div class="wb c"><i>${PI}</i><span><b>${u.b3}</b><small>${u.b3s}</small><em><a href="tel:0673455742">0673455742</a><a href="tel:0799917014">0799917014</a></em></span></div><a class="wb g wapk" href="customer-app/SmileFood.apk" download="SmileFood.apk"><i>${AND}</i><span><b>${u.app}</b><small>${u.appS}</small></span></a></div><div class="wh">${u.how}</div><ol class="st">${u.steps.map(x=>`<li>${x}</li>`).join('')}</ol></div>`}
 // ===== RESTAURANT SETTINGS =====
 const SHOP={lat:36.8063112,lng:5.7488661,url:'https://maps.app.goo.gl/yCwh8jLaycnybaS99',addr:{en:'',fr:'',ar:''}}; // lat/lng: restaurant GPS position; url: optional Google Maps link; addr: written address per language
 // Delivery areas and fees (DA). Edit names or fees here.
@@ -390,6 +393,7 @@ document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr
 document.title='Smile Food — '+(L==='ar'?'قائمة الطعام':L==='fr'?'La carte':'Menu');
 lg.innerHTML=`<button onclick="home()">⌂ ${u.home}</button>`+Object.keys(LN).map(k=>`<button class="${k===L?'on':''}" onclick="L='${k}';r()">${LN[k]}</button>`).join('');
 tag.textContent=u.tag;hero.textContent=u.hero;ft.textContent=u.ft;cl.textContent=u.call;
+trkw.innerHTML=CLOUD_ON?`<button type="button" class="trkb" onclick="cloudTrackOpen()">${TRK}${u.track}</button>`:'';
 const O='<div class="orn"><i></i><b>◆</b><i></i></div>';
 nav.innerHTML=C.map((c,j)=>`<a href="#s${j}">${g(c.n)}</a>`).join('');
 m.innerHTML=`<p class="hint">${u.add}</p>`+C.map((c,j)=>`<section id="s${j}"><div class="sh" data-j="${j}"><span class="med">${c.i}</span><h2 class="gt">${g(c.n)}</h2>${O}${c.note?`<p class="note">${g(c.note)}</p>`:''}</div>`+c.tb.map((t,ti)=>{const h=cols[t.c];

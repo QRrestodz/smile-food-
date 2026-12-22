@@ -30,8 +30,8 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 - [ ] Empty name / bad phone / missing address → clear validation message, nothing sent.
 - [ ] **Place order** → confirmation screen with order number `SF-YYMMDD-NNNN`, items, totals, address, and tracking.
 - [ ] Copy / open **WhatsApp** from the confirmation still works (extra channel).
-- [ ] Close the confirmation → cart is empty, tracking card on the page can find the order by number + phone.
-- [ ] **Track order** card: wrong phone → “not found”; correct number + phone → status, steps, items, address shown.
+- [ ] Close the confirmation → cart is empty; the homepage (welcome screen) has **no** tracking button.
+- [ ] **Track my order** button in the menu header (under the phone buttons): wrong phone → “not found”; correct number + phone → status, steps, items, address shown.
 - [ ] While the tracking sheet is open, change the status in the admin → it updates by itself within a few seconds.
 - [ ] Refresh the page → order history in “my orders” still shows the order (stored on the device).
 - [ ] Ordering closed (from Settings): customer sees the closed message + WhatsApp link, no order button.
@@ -110,7 +110,8 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 
 ### Customer app
 
-- [ ] Welcome page shows a “Get our Android app” card below “Track my order” (EN / FR / AR texts).
+- [ ] Welcome page shows a "Get our Android app" card as the last card of the welcome list, below
+      "Call us" (EN / FR / AR texts).
 - [ ] Opening <https://qrrestodz.github.io/smile-food-/customer-app/SmileFood.apk> (or tapping the
       card) downloads `SmileFood.apk`; it installs after allowing “Install unknown apps” once.
 - [ ] App opens the live site full-screen (welcome page, no address bar, no browser UI); the
