@@ -22,6 +22,7 @@ smile food/
 ├── supabase/
 │   ├── install.sql     schema.sql + seed.sql combined  ← paste this one file in Supabase
 │   ├── schema.sql      database tables, security rules, functions
+    order-safety.sql  extra protection, trash, tracking codes, order editing (safe to re-run; already included in schema.sql / install.sql)
 │   └── seed.sql        your current menu (14 categories, 93 dishes…)
 └── dev/
     ├── mock-server.mjs local fake Supabase for trying / developing without internet
@@ -161,21 +162,31 @@ recommended — serve it over `http(s)://`.
     the printer and “Save as PDF”).
   - **WhatsApp** opens a chat with the customer prefilled (the site still keeps the WhatsApp
     button as an extra contact channel).
-  - **Delete history** (button next to Refresh): remove old orders permanently.
+  - An order the customer edited after placing it shows a “✎ Edited” tag with the edit time.
+  - **Delete history** (button next to Refresh): move old orders to the **Trash**.
     1. Press **Delete history** → choose a period — **Today** (orders placed today), **A week**
        (last 7 days) or **All** (whole order history) — **or** tick individual orders in the list
        (or *Select all*).
-    2. Press **Delete**. A confirmation panel appears showing how many orders will be removed and
+    2. Press **Delete**. A confirmation panel appears showing how many orders will be moved and
        warns if any of them are still active.
     3. Press **No** to cancel, or press and **hold “Hold to delete” for 3 seconds** (a red fill
-       shows the progress; releasing earlier cancels). When the hold completes, the orders and
-       their items are deleted from Supabase and disappear from the dashboard.
-    - **Required one-time step for existing projects:** in Supabase → **SQL Editor**, run
-      `supabase/order-delete.sql` (creates the admin-only `delete_orders` function). Safe to
-      re-run. Fresh installs from `supabase/install.sql` already have it. If it was not run, the
-      panel shows a message asking you to run it.
-    - Deletion is permanent (no undo, no recycle bin). Back up your orders first if you need a
-      copy: Supabase Dashboard → Table Editor → `orders` → Export CSV.
+       shows the progress; releasing earlier cancels). When the hold completes, the orders
+       disappear from the list and go to the Trash tab (badge shows how many).
+    - Deleted orders are kept in the **Trash for 3 days**, then removed permanently and
+      automatically. Nothing is lost immediately if you delete by mistake.
+  - **Trash tab**
+    - Lists the deleted orders with their items and the time they were deleted.
+    - **Restore** puts an order back in the list immediately (it is trackable again and shows
+      with its original status).
+    - **Delete forever** (single order) and **Empty trash** (all orders) ask for the same
+      3-second **Hold to delete** confirmation and then remove the orders permanently.
+    - Trashed orders are hidden from customers (their tracking code stops working) and from the
+      Orders list while they are in the Trash.
+  - **Required one-time step for existing projects:** in Supabase → **SQL Editor**, run
+    `supabase/order-safety.sql` (creates the Trash functions, tracking codes, order editing,
+    anti-fake-order limits and updates `place_order` / `delete_orders`). Safe to re-run. Fresh
+    installs from `supabase/install.sql` already include it. If it was not run, the dashboard
+    shows a message asking you to run it.
   - Daily totals at the top: waiting approval, in progress, orders today, delivered today.
   - Sound alert: bell button in the header toggles the “new order” chime; the browser may also ask
     permission for desktop notifications.
@@ -205,7 +216,7 @@ recommended — serve it over `http(s)://`.
 
 ### Android app for the phone (optional)
 
-The dashboard can be installed as a real app on Android (about 65 KB, Android 7+):
+The dashboard can be installed as a real app on Android (about 110 KB, Android 7+):
 
 - **Download link:** <https://qrrestodz.github.io/smile-food-/admin-app/SmileFoodAdmin.apk>
   (also linked from the bottom of the admin login page: “📲 Get the Android app (APK)”).
@@ -250,10 +261,12 @@ The dashboard can be installed as a real app on Android (about 65 KB, Android 7+
 
 ### Android app for customers (optional)
 
-Customers can install the menu & online ordering as an app too (about 65 KB, Android 7+):
+Customers can install the menu & online ordering as an app too (about 95 KB, Android 7+):
 
 - **Download link:** <https://qrrestodz.github.io/smile-food-/customer-app/SmileFood.apk>
   (also a “Get our Android app” card on the welcome page of the site, in EN / FR / AR).
+- **New icon (v1.1.0):** a smiling chef hat in cream and gold on a deep red background — bold,
+  high contrast and easy to spot on the home screen. Uninstall / re-download the APK to get it.
 - Same live site in a full-screen shell: no address bar, own icon (Smile Food), call buttons open
   the phone dialer, WhatsApp opens WhatsApp, map links open Google Maps, “No internet” page with
   *Try again*. Cart, order history and tracking work as on the website.
@@ -287,21 +300,43 @@ Customers can install the menu & online ordering as an app too (about 65 KB, And
   static menu + WhatsApp checkout, and the old `?edit=1` local edit mode still works.
 - **Placing an order** goes through the database function `place_order(p jsonb)`: it **recomputes
   every price on the server** from the menu tables, validates zone, delivery fee, phone and item
-  availability, then saves the order and returns its number. A tampered price in the browser is
-  ignored.
-- **Tracking** `track_order(number, phone)` requires both the order number and the phone used at
-  checkout. Nobody can list orders or read them without an admin account.
+  availability, then saves the order and returns its number and its **private tracking code**.
+  A tampered price in the browser is ignored.
+- **Tracking code:** each order gets a random 64-character code (shown once on the confirmation
+  screen and kept on the customer's device in “Your recent orders”, also usable as a
+  `?track=<code>` link). `track_order(p_token)` returns the order and its items only for a valid
+  code — the order number and phone number alone are no longer enough, so nobody can look up
+  other customers' details.
+- **Editing an order:** the customer can change items, notes, address or zone from the tracking
+  screen while the order is *Pending*, *Approved* or *Preparing* (`edit_order(p_token, p)`).
+  Prices are recomputed on the server; the delivery address/zone are kept if not sent. Once the
+  order is *Out for delivery*, *Delivered* or *Rejected* the button is hidden and the server
+  refuses edits (`NOT_EDITABLE`).
+- **Anti-fake-order protection (server-side):**
+  - A hidden honeypot field in the checkout form; bots that fill it are rejected.
+  - Each checkout carries a one-time `client_ref` (UUID): double-taps or retries return the same
+    order instead of creating duplicates.
+  - Limits per IP address and per phone number: at most 1 order per 20 seconds and 5 orders per
+    10 minutes from the same phone; 12 order attempts per 10 minutes from the same IP; at most
+    **3 active orders** (pending / approved / preparing / out for delivery) per phone number.
+  - A phone number with 4 or more rejected orders in the last 24 hours is temporarily blocked.
+  - Tracking requests are limited to 40 per minute per IP and 30 per minute per tracking code, so
+    guessing codes is impractical.
+  - Customers see a clear message (EN / FR / AR) when a limit is hit.
 - **Admin** signs in with Supabase Auth (email + password). The session is stored in the browser
   (`localStorage`) and refreshed automatically; only users in `public.admins` pass the
   `is_admin()` check. Status changes go through `update_order_status`, which enforces valid
-  transitions. Order deletion goes through `delete_orders` (admin-only, also checked with
-  `is_admin()`); deleting an order removes its `order_items` automatically (cascade).
+  transitions. Deleting orders goes through `delete_orders` (admin-only, also checked with
+  `is_admin()`): orders are soft-deleted (`deleted_at`) into the Trash, hidden from the customer
+  site and from `watch_orders`, and permanently purged after 3 days (`purge_trash`). `trash_list`,
+  `trash_restore`, `trash_delete` and `trash_empty` are admin-only as well.
 - **New-order alerts**: the dashboard polls orders every ~4 s (`limit 200`) and compares a
   signature; a WebAudio chime + optional browser Notification fire for new pending orders.
   No WebSocket/Realtime dependency.
 - **Security summary**: the anon key can read only the public menu (visible rows), settings,
-  place an order and track one order with number + phone. It cannot read/write orders or menu
-  content; all writes require an authenticated admin listed in `admins`.
+  place an order (rate-limited) and track/edit one order with its private tracking code. It
+  cannot read/write orders or menu content; all writes require an authenticated admin listed in
+  `admins`. The old number+phone tracking function was removed.
 
 ---
 
@@ -328,7 +363,10 @@ Ask your developer to re-run them after any change.
 | Admin login says “not an admin / not authorised” | The user exists but isn’t in `public.admins` — run the `insert into public.admins …` SQL from §2.2. |
 | “Email not confirmed” error at login | In Authentication → Users → user → confirm the email (or recreate with Auto Confirm ticked). |
 | Orders don’t appear in the dashboard | Supabase project may be paused (free tier pauses after ~1 week of inactivity — open the Supabase dashboard to resume). Otherwise check you are on the Orders tab and the project URL in `config.js`. |
-| Customer can’t find their order | They must type the **exact phone number** used at checkout (spaces/dashes are normalised; country format must match). |
+| Customer can’t find their order | They need the **tracking code** they received when ordering (it is kept on their device in “Your recent orders”, or they can open the `?track=<code>` link). Without the code the order can’t be looked up (by design). |
+| “Too many attempts” / order blocked | Anti-fake-order limits: wait a few minutes (or call the shop). A phone number with repeated rejected orders is blocked for 24 hours. |
+| Order vanished after “Delete history” | It is in the **Trash** tab for 3 days — press **Restore**. After 3 days it is removed automatically. |
+| Editing button missing on tracking | Orders can only be edited while Pending, Approved or Preparing; once out for delivery it is locked. |
 | Site CORS / network errors | Check `SUPABASE_URL` has no trailing slash issues (both work) and the project is not paused. |
 | Dashboard tab shows old menu after editing | Customer page reloads menu on page load; just refresh the customer page. |
 | Free tier limits | Supabase free: 500 MB database, 50k monthly active auth users, project pauses after 1 week idle. For a small restaurant these are far above normal use. |

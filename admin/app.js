@@ -35,12 +35,13 @@ if (session && (!session.access_token || !session.refresh_token)) session = null
 
 const S = {
   dash: false,
-  tab: (function () { const v = load(TK); return (v === 'orders' || v === 'menu' || v === 'settings') ? v : 'orders'; })(),
+  tab: (function () { const v = load(TK); return (v === 'orders' || v === 'menu' || v === 'settings' || v === 'trash') ? v : 'orders'; })(),
   filter: 'active', search: '',
   sort: (function () { const v = load(OSK); return (v === 'old' || v === 'region') ? v : 'new'; })(),
   otype: (function () { const v = load(OTK); return (v === 'delivery' || v === 'pickup') ? v : 'all'; })(),
   orders: [], ordersLoaded: false, ordersErr: '', ordersSig: '', pendingCount: 0,
   seen: {}, freshIds: {}, busyOrder: null,
+  trash: [], trashLoaded: false, trashErr: '', trashSig: '', trashBusy: false, trashDel: null, trashRetention: 3,
   menu: { cats: [], groups: [], items: [], sups: [], labels: [], loaded: false },
   selCat: null, labelsOpen: false,
   settings: null, zones: [],
@@ -135,6 +136,7 @@ async function api(path, opts) {
     const raw = String((data && (data.message || data.error_description || data.msg || data.error || data.hint)) || ('HTTP ' + res.status));
     const err = new Error(raw);
     err.code = raw.split('\n')[0].trim();
+    err.pgcode = (data && data.code) || '';
     err.status = res.status;
     throw err;
   }
@@ -267,6 +269,7 @@ function closeModal() {
   holdEnd();
   S.del = null;
   S.delBusy = false;
+  S.trashDel = null;
   delPreviewSeq++;
   const o = $('ovl');
   if (!o) return;
@@ -370,12 +373,14 @@ function enterDash() {
   S.dash = true;
   S.orders = []; S.ordersLoaded = false; S.ordersErr = ''; S.ordersSig = '';
   S.seen = {}; S.freshIds = {}; S.pendingCount = 0; S.busyOrder = null;
+  S.trash = []; S.trashLoaded = false; S.trashErr = ''; S.trashSig = ''; S.trashBusy = false; S.trashDel = null;
   S.menu = { cats: [], groups: [], items: [], sups: [], labels: [], loaded: false };
   S.selCat = null; S.settings = null; S.zones = []; S.loginErr = '';
   S.del = null; S.delBusy = false;
   applyChrome();
   loadSettings(true);
   loadOrders();
+  loadTrash();
   startPolling();
   openTab(S.tab, true);
 }
@@ -384,10 +389,14 @@ function enterDash() {
 function applyChrome() {
   if (!S.dash) return;
   $('hdSub').textContent = t('brandSub');
-  const tabs = [['orders', 'tabOrders'], ['menu', 'tabMenu'], ['settings', 'tabSettings']];
+  const tabs = [['orders', 'tabOrders'], ['menu', 'tabMenu'], ['settings', 'tabSettings'], ['trash', 'tabTrash']];
   $('tabs').innerHTML = tabs.map(function (x) {
-    const badge = x[0] === 'orders'
-      ? '<span class="badge" id="tabBadge"' + (S.pendingCount ? '' : ' hidden') + '>' + S.pendingCount + '</span>' : '';
+    let badge = '';
+    if (x[0] === 'orders') badge = '<span class="badge" id="tabBadge"' + (S.pendingCount ? '' : ' hidden') + '>' + S.pendingCount + '</span>';
+    if (x[0] === 'trash') {
+      const n = (S.trash || []).length;
+      badge = '<span class="badge trash" id="trashBadge"' + (n ? '' : ' hidden') + '>' + n + '</span>';
+    }
     return '<button type="button" class="tab' + (S.tab === x[0] ? ' on' : '') + '" data-tab="' + x[0] + '" onclick="setTab(\'' + x[0] + '\')">' + esc(t(x[1])) + badge + '</button>';
   }).join('');
   $('langs').innerHTML = langsHTML();
@@ -405,12 +414,14 @@ function applyChrome() {
 function updateBadge() {
   const b = $('tabBadge');
   if (b) { b.textContent = S.pendingCount; b.hidden = !S.pendingCount; }
+  const tb = $('trashBadge');
+  if (tb) { const n = (S.trash || []).length; tb.textContent = n; tb.hidden = !n; }
 }
 function updateTitle() {
   document.title = (S.pendingCount ? '(' + S.pendingCount + ') ' : '') + 'Smile Food — ' + t('brandSub');
 }
 function setTab(tab) {
-  if (tab !== 'orders' && tab !== 'menu' && tab !== 'settings') return;
+  if (tab !== 'orders' && tab !== 'menu' && tab !== 'settings' && tab !== 'trash') return;
   store(TK, tab);
   openTab(tab, false);
 }
@@ -421,6 +432,7 @@ function openTab(tab, initial) {
   applyChrome();
   renderView();
   if (tab === 'orders') loadOrders();
+  if (tab === 'trash') loadTrash();
   if (tab === 'menu' && !S.menu.loaded) loadMenu();
   if (tab === 'settings' && !S.settings) loadSettings();
   if (initial) window.scrollTo(0, 0);
@@ -431,6 +443,9 @@ function renderView() {
   if (S.tab === 'orders') {
     v.innerHTML = ordersViewHTML();
     S.ordersSig = ordersSig();
+  } else if (S.tab === 'trash') {
+    v.innerHTML = trashViewHTML();
+    S.trashSig = trashSig();
   } else if (S.tab === 'menu') {
     v.innerHTML = menuHTML();
   } else {
@@ -450,18 +465,21 @@ function stopPolling() {
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
 }
 function ordersSig() {
-  return (S.orders || []).map(function (o) { return o.id + ':' + o.status + ':' + (o.updated_at || ''); }).join('|');
+  return (S.orders || []).map(function (o) { return o.id + ':' + o.status + ':' + (o.updated_at || '') + ':' + (Number(o.edit_count) || 0); }).join('|');
 }
 async function loadOrders() {
   if (!session || !S.dash) return;
   if (pollInFlight) { pollQueued = true; return; }
   pollInFlight = true;
   try {
-    const rows = await api('/rest/v1/orders?select=*,order_items(*)&order=created_at.desc&limit=200');
+    const rows = await api('/rest/v1/orders?select=*,order_items(*)&deleted_at=is.null&order=created_at.desc&limit=200');
     if (!session || !S.dash) return;
-    const fresh = [];
+    const prevEdit = {};
+    (S.orders || []).forEach(function (o) { prevEdit[o.id] = Number(o.edit_count) || 0; });
+    const fresh = [], editedNow = [];
     (rows || []).forEach(function (o) {
       if (!S.seen[o.id]) { if (S.ordersLoaded) fresh.push(o); S.seen[o.id] = true; }
+      else if (S.ordersLoaded && (o.id in prevEdit) && (Number(o.edit_count) || 0) > (prevEdit[o.id] || 0)) editedNow.push(o);
     });
     S.orders = rows || [];
     S.ordersLoaded = true;
@@ -470,10 +488,12 @@ async function loadOrders() {
     updateBadge();
     updateTitle();
     if (fresh.length) notifyNew(fresh);
+    if (editedNow.length) toast(tf('orderEdited', { n: editedNow[0].order_number }));
     if (S.tab === 'orders') {
       const sig = ordersSig();
       if (sig !== S.ordersSig) renderOrdersList();
     }
+    if (S.tab === 'trash') loadTrash();
   } catch (e) {
     if (!session) return;
     if (e && e.status === 401) { onAuthLost(); return; }
@@ -562,6 +582,7 @@ function setSort(v) {
 }
 function manualRefresh() {
   loadOrders();
+  loadTrash();
   if (S.tab === 'menu') loadMenu();
   if (S.tab === 'settings') loadSettings();
 }
@@ -611,17 +632,20 @@ function ordersListHTML() {
     list.sort(function (a, b) { return ts(b) - ts(a); });
   }
   if (!list.length) return '<div class="empty">' + esc(t('emptyOrders')) + '</div>';
-  return list.map(orderCardHTML).join('');
+  return list.map(function (o) { return orderCardHTML(o, false); }).join('');
 }
-function orderCardHTML(o) {
+function orderCardHTML(o, trashed) {
   const items = (o.order_items || []).slice().sort(byPos);
   const active = o.status === 'pending' || o.status === 'approved' || o.status === 'preparing' || o.status === 'out_for_delivery';
   const c = esc(cur());
-  let h = '<article class="ocard s-' + esc(o.status) + (S.freshIds && S.freshIds[o.id] ? ' fresh' : '') + '" data-oid="' + esc(o.id) + '">';
+  let h = '<article class="ocard s-' + esc(o.status) + (trashed ? ' trashed' : '') + (S.freshIds && S.freshIds[o.id] ? ' fresh' : '') + '" data-oid="' + esc(o.id) + '">';
   h += '<div class="ohead"><span class="ono">' + esc(o.order_number) + '</span>' +
     '<span class="pill st-' + esc(o.status) + '">' + esc(t('st_' + o.status)) + '</span>' +
     '<span class="pill type">' + esc(t('type_' + o.type)) + '</span>' +
-    '<span class="otime">' + esc(fmtDT(o.created_at)) + (active ? ' · ' + esc(ago(o.created_at)) : '') + '</span></div>';
+    (Number(o.edit_count) > 0 ? '<span class="pill edited" title="' + esc(t('editedHint')) + '">✎ ' + esc(t('editedTag')) + (o.edited_at ? ' · ' + esc(fmtDT(o.edited_at)) : '') + '</span>' : '') +
+    (trashed
+      ? '<span class="otime deltime">' + esc(fmtDT(o.created_at)) + ' · 🗑 ' + esc(t('trashDeletedOn')) + ' ' + esc(fmtDT(o.deleted_at)) + '</span>'
+      : '<span class="otime">' + esc(fmtDT(o.created_at)) + (active ? ' · ' + esc(ago(o.created_at)) : '') + '</span>') + '</div>';
   h += '<div class="ocust"><b>' + esc(o.customer_name) + '</b>' +
     '<a href="tel:' + esc(o.customer_phone) + '">📞 ' + esc(o.customer_phone) + '</a>' +
     (o.language ? '<span class="pillo">' + esc(String(o.language).toUpperCase()) + '</span>' : '') + '</div>';
@@ -649,8 +673,13 @@ function orderCardHTML(o) {
     (o.type === 'delivery' ? '<span>' + esc(t('lblFee')) + ': <b>' + money(o.delivery_fee) + '</b></span>' : '') +
     '<span class="grand">' + esc(t('lblTotal')) + ': ' + money(o.total) + ' ' + c + '</span></div>';
   if (o.status === 'rejected' && o.status_note) h += '<div class="orej"><b>' + esc(t('lblReason')) + ':</b> ' + esc(o.status_note) + '</div>';
-  h += '<div class="oacts">' + orderActionsHTML(o) + '</div></article>';
+  h += '<div class="oacts">' + (trashed ? trashActionsHTML(o) : orderActionsHTML(o)) + '</div></article>';
   return h;
+}
+function trashActionsHTML(o) {
+  const busy = S.trashBusy ? ' disabled' : '';
+  return '<button type="button" class="btn prim"' + busy + ' onclick="trashRestore(\'' + esc(o.id) + '\')">↩ ' + esc(t('trashRestore')) + '</button>' +
+    '<button type="button" class="btn danger"' + busy + ' onclick="openTrashPurge(\'' + esc(o.id) + '\')">' + esc(t('trashDeleteForever')) + '</button>';
 }
 function orderActionsHTML(o) {
   const busy = S.busyOrder === o.id ? ' disabled' : '';
@@ -745,7 +774,7 @@ function delRangeSince(r) {
   return null;
 }
 function delErrText(e) {
-  if (e && (e.code === 'PGRST202' || /could not find the function/i.test(String(e.message || '')))) return t('delNeedSql');
+  if (e && (e.pgcode === 'PGRST202' || /could not find the function/i.test(String(e.message || '')))) return t('delNeedSql');
   if (e && e.code === 'NETWORK') return t('netErr');
   return t('delErr');
 }
@@ -990,7 +1019,7 @@ function holdStart(ev) {
       btn.classList.remove('holding');
       btn.classList.add('done');
       if (fill) fill.style.width = '100%';
-      doDeleteOrders();
+      if (S.trashDel) doTrashPurge(); else doDeleteOrders();
       return;
     }
     hold.raf = requestAnimationFrame(step);
@@ -1055,6 +1084,7 @@ async function doDeleteOrders() {
     else toast(tf('ordersDeleted', { n: removed }));
     renderOrdersList();
     loadOrders();
+    loadTrash();
   } catch (e) {
     S.delBusy = false;
     if (e && e.status === 401) { onAuthLost(); return; }
@@ -1067,6 +1097,169 @@ async function doDeleteOrders() {
       delSync();
     }
     toast(delErrText(e), true);
+  }
+}
+
+/* ---------------- trash ---------------- */
+let trashInFlight = false, trashQueued = false;
+function trashErrText(e) {
+  if (e && (e.pgcode === 'PGRST202' || /could not find the function/i.test(String(e.message || '')))) return t('trashNeedSql');
+  if (e && e.code === 'NETWORK') return t('netErr');
+  return t('trashErr');
+}
+function trashSig() {
+  return (S.trash || []).map(function (o) { return o.id + ':' + o.status + ':' + (o.deleted_at || '') + ':' + (Number(o.edit_count) || 0); }).join('|');
+}
+async function loadTrash() {
+  if (!session || !S.dash) return;
+  if (trashInFlight) { trashQueued = true; return; }
+  trashInFlight = true;
+  try {
+    const res = await api('/rest/v1/rpc/trash_list', { method: 'POST', body: {} });
+    if (!session || !S.dash) return;
+    S.trash = Array.isArray(res && res.orders) ? res.orders : [];
+    S.trashRetention = Number(res && res.retention_days) || 3;
+    S.trashLoaded = true;
+    S.trashErr = '';
+    updateBadge();
+    if (S.tab === 'trash' && trashSig() !== S.trashSig) renderTrashList();
+  } catch (e) {
+    if (!session) return;
+    if (e && e.status === 401) { onAuthLost(); return; }
+    S.trashErr = trashErrText(e);
+    S.trashLoaded = true;
+    if (S.tab === 'trash') renderTrashList();
+  } finally {
+    trashInFlight = false;
+    if (trashQueued) { trashQueued = false; if (S.dash && session) loadTrash(); }
+  }
+}
+function trashViewHTML() {
+  return '<div class="trash-top">' +
+      '<p class="trash-lead">🗑 ' + esc(tf('trashLead', { n: S.trashRetention || 3 })) + '</p>' +
+      '<div class="trash-btns">' +
+        '<button type="button" class="btn sm" onclick="manualRefresh()">' + esc(t('refresh')) + '</button>' +
+        '<button type="button" class="btn sm danger" id="trashEmptyBtn" onclick="openTrashPurge(null)"' + ((S.trash && S.trash.length && !S.trashBusy) ? '' : ' disabled') + '>' + esc(t('trashEmpty')) + '</button>' +
+      '</div>' +
+    '</div>' +
+    '<div id="tlist" class="orders trash-list">' + trashListHTML() + '</div>';
+}
+function trashListHTML() {
+  if (!S.trashLoaded) return '<div class="empty"><span class="spin"></span></div>';
+  if (S.trashErr && !(S.trash && S.trash.length)) return '<div class="empty">' + esc(S.trashErr) + '</div>';
+  if (!S.trash || !S.trash.length) return '<div class="empty">' + esc(t('trashEmptyMsg')) + '</div>';
+  return S.trash.map(function (o) { return orderCardHTML(o, true); }).join('');
+}
+function renderTrashList() {
+  if (S.tab !== 'trash' || !S.dash) return;
+  const tl = $('tlist');
+  if (tl) tl.innerHTML = trashListHTML();
+  const eb = $('trashEmptyBtn');
+  if (eb) eb.disabled = !(S.trash && S.trash.length) || S.trashBusy;
+  S.trashSig = trashSig();
+}
+async function trashRestore(id) {
+  if (S.trashBusy || !id) return;
+  S.trashBusy = true;
+  renderTrashList();
+  try {
+    const res = await api('/rest/v1/rpc/trash_restore', { method: 'POST', body: { p_ids: [id] } });
+    S.trashBusy = false;
+    if (res && Number(res.restored) > 0) {
+      S.trash = (S.trash || []).filter(function (o) { return o.id !== id; });
+      toast(t('trashRestored'));
+    } else {
+      toast(t('trashDeletedNone'));
+    }
+    updateBadge();
+    renderTrashList();
+    loadOrders();
+    loadTrash();
+  } catch (e) {
+    S.trashBusy = false;
+    if (e && e.status === 401) { onAuthLost(); return; }
+    toast(trashErrText(e), true);
+    renderTrashList();
+  }
+}
+function openTrashPurge(id) {
+  if (!session) return;
+  const list = S.trash || [];
+  const item = id ? list.find(function (o) { return o.id === id; }) : null;
+  if (id && !item) return;
+  const count = id ? 1 : list.length;
+  if (!count) return;
+  S.trashDel = { ids: id ? [id] : null, count: count, busy: false };
+  const msg = id ? t('trashConfirmOne') : tf('trashConfirmAll', { n: count });
+  const where = item
+    ? (item.order_number + ' — ' + item.customer_name + ' · ' + money(item.total) + ' ' + cur())
+    : tf('trashTargetAll', { n: count });
+  const body =
+    '<div class="del-confirm">' +
+      '<div class="del-warn" role="alert">' + esc(msg) + '</div>' +
+      '<div class="del-target">' + esc(where) + '</div>' +
+      '<p class="del-hold-hint" id="holdHint">' + esc(t('holdHint')) + '</p>' +
+    '</div>';
+  const foot =
+    '<button type="button" class="btn" id="delNo" onclick="closeModal()">' + esc(t('no')) + '</button>' +
+    '<button type="button" class="btn hold-btn" id="holdDel" ' +
+      'onpointerdown="holdStart(event)" onpointerup="holdEnd(event)" onpointercancel="holdEnd(event)" ' +
+      'onkeydown="holdKey(event)" onkeyup="holdKey(event)" onblur="holdEnd(event)" oncontextmenu="return false">' +
+      '<span class="hold-fill" id="holdFill" aria-hidden="true"></span>' +
+      '<span class="hold-txt">' + esc(t('holdBtn')) + '</span>' +
+    '</button>';
+  openModal(t('trashConfirmTitle'), body, foot);
+  setTimeout(function () {
+    const btn = $('holdDel');
+    if (!btn) return;
+    try { btn.focus({ preventScroll: true }); } catch (e) { try { btn.focus(); } catch (e2) {} }
+  }, 30);
+}
+async function doTrashPurge() {
+  const d = S.trashDel;
+  if (!d || d.busy) return;
+  d.busy = true;
+  S.trashBusy = true;
+  const btn = $('holdDel'), no = $('delNo'), fill = $('holdFill'), hint = $('holdHint');
+  if (btn) { btn.disabled = true; btn.classList.add('done'); }
+  if (no) no.disabled = true;
+  if (fill) fill.style.width = '100%';
+  if (hint) hint.textContent = t('deleting');
+  try {
+    const res = d.ids
+      ? await api('/rest/v1/rpc/trash_delete', { method: 'POST', body: { p_ids: d.ids } })
+      : await api('/rest/v1/rpc/trash_empty', { method: 'POST', body: {} });
+    const n = Number(res && res.deleted);
+    const removed = isFinite(n) ? n : d.count;
+    if (d.ids) {
+      const set = {};
+      d.ids.forEach(function (id) { set[id] = 1; });
+      S.trash = (S.trash || []).filter(function (o) { return !set[o.id]; });
+    } else {
+      S.trash = [];
+    }
+    S.trashDel = null;
+    S.trashBusy = false;
+    closeModal();
+    if (removed <= 0) toast(t('trashDeletedNone'));
+    else if (removed === 1) toast(t('trashDeletedOne'));
+    else toast(tf('trashDeletedMany', { n: removed }));
+    updateBadge();
+    renderTrashList();
+    loadTrash();
+  } catch (e) {
+    S.trashBusy = false;
+    if (e && e.status === 401) { onAuthLost(); return; }
+    if (S.trashDel) {
+      S.trashDel.busy = false;
+      const b = $('holdDel'), n2 = $('delNo'), f = $('holdFill'), h = $('holdHint');
+      if (b) { b.disabled = false; b.classList.remove('done', 'holding'); }
+      if (n2) n2.disabled = false;
+      if (f) f.style.width = '0%';
+      if (h) h.textContent = t('holdHint');
+    }
+    toast(trashErrText(e), true);
+    renderTrashList();
   }
 }
 
@@ -1126,6 +1319,7 @@ async function init() {
     if (!document.hidden && S.dash && session) {
       unlockAudio();
       loadOrders();
+      loadTrash();
       if (S.tab === 'menu') loadMenu();
     }
   });

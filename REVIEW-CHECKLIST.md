@@ -28,11 +28,17 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 - [ ] Sold-out dish: visible but the add button is disabled / can’t be added.
 - [ ] Checkout: switch Delivery / Pickup — address + zone appear only for delivery; zone fee added to total.
 - [ ] Empty name / bad phone / missing address → clear validation message, nothing sent.
-- [ ] **Place order** → confirmation screen with order number `SF-YYMMDD-NNNN`, items, totals, address, and tracking.
+- [ ] **Place order** → confirmation screen with order number `SF-YYMMDD-NNNN`, items, totals, address, private tracking code (with Copy) and **Track my order** button.
 - [ ] Copy / open **WhatsApp** from the confirmation still works (extra channel).
 - [ ] Close the confirmation → cart is empty; the homepage (welcome screen) has **no** tracking button.
-- [ ] **Track my order** button in the menu header (under the phone buttons): wrong phone → “not found”; correct number + phone → status, steps, items, address shown.
+- [ ] **Track my order** button in the menu header (under the phone buttons): wrong / unknown code → “No order found”; recent-order chip or pasted tracking code → status, steps, items, address shown.
+- [ ] Opening the site with `?track=<code>` opens the tracking sheet directly on that order.
 - [ ] While the tracking sheet is open, change the status in the admin → it updates by itself within a few seconds.
+- [ ] Refresh the page → order history in “my orders” / recent orders still shows the order (stored on the device with its code).
+- [ ] **Edit my order** (while Pending / Approved / Preparing): opens the cart sheet with “Edit my order” title and the order number; change quantity / notes / address → **Save changes** → returns to tracking with “Your order has been updated.”, an “✎ Edited” line under the order number and the new totals. Cancel restores the normal cart and leaves the order unchanged.
+- [ ] After admin sets the order to **Out for delivery** → Edit button is gone on the next refresh; a forced edit shows “This order can no longer be edited…”.
+- [ ] Repeat orders / double-tap **Place order**: only one order is created.
+- [ ] Rapid repeated orders from the same phone → “Too many attempts…” / “You already have 3 active orders…” message (translated in EN / FR / AR).
 - [ ] Refresh the page → order history in “my orders” still shows the order (stored on the device).
 - [ ] Ordering closed (from Settings): customer sees the closed message + WhatsApp link, no order button.
 - [ ] Test on a phone (or narrow window ~390 px): no horizontal scrolling, buttons reachable, sheets full-width.
@@ -61,9 +67,12 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 - [ ] Filter chips: Active / Pending / History / All show the right sets; search by number, name, phone filters live; emptying the box restores the list; Refresh reloads.
 - [ ] **Print** opens the print dialog with a clean receipt (number, type, date, customer, phone, address, zone, items, subtotal, fee, total, notes, payment: cash on delivery).
 - [ ] **WhatsApp** button opens a chat with that customer's number prefilled.
-- [ ] **Delete history**: button next to Refresh opens the panel with Today / A week / All and a tick-list of orders; picking a period counts the orders (and warns if active orders are included), ticking orders disables the period; Delete opens the confirmation panel with **No** and **Hold to delete**.
-- [ ] Holding **Hold to delete** shows the red fill while pressed; releasing before 3 seconds cancels and nothing is deleted; holding the full 3 seconds deletes the orders (and their items), closes the panel, shows a toast, and refreshes stats/list/badge. Test with a few mock orders: Today, A week, All, and individual selection (also Select all). Test on a phone-sized window with touch (no text selection/context menu while holding). Arabic/French labels fit. No console errors.
-- [ ] Refresh the page / close & reopen → order list is still correct.
+- [ ] **Delete history**: button next to Refresh opens the panel with Today / A week / All and a tick-list of orders; picking a period counts the orders (and warns if active orders are included), ticking orders disables the period; Delete opens the confirmation panel with **No** and **Hold to delete** (“orders will be moved to the trash”).
+- [ ] Holding **Hold to delete** shows the red fill while pressed; releasing before 3 seconds cancels and nothing is deleted; holding the full 3 seconds moves the orders to the **Trash** (they disappear from the list and stats; the Trash tab badge shows the count; a toast says “moved to the trash”). Test Today, A week, All, and individual selection / Select all. Arabic/French labels fit. No console errors.
+- [ ] **Trash tab**: shows the deleted orders with items, customer, totals, “🗑 deleted <time>” and a lead explaining “kept for 3 days, then permanently removed”. **Restore** puts the order back into Orders (tracking works again) and removes it from the Trash; **Delete forever** (single) and **Empty trash** ask for the 3-second hold, then remove the orders permanently and toast the result. Edit badge “✎ Edited” shows on trashed / restored orders that the customer edited.
+- [ ] Customer site: a trashed order can’t be tracked (shows “No order found”); after Restore it can be tracked again.
+- [ ] Edited order: customer edits it → admin card shows “✎ Edited · <time>” and a toast “Order … was modified by the customer.”; the new items/notes/total appear within ~4 s.
+- [ ] Refresh the page / close & reopen → order list, trash and counts are still correct.
 
 ## E. Admin — menu tab
 
@@ -102,7 +111,7 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 - [ ] On an Android phone, open <https://qrrestodz.github.io/smile-food-/admin-app/SmileFoodAdmin.apk>
       (or tap “📲 Get the Android app (APK)” on the admin login page) → the APK downloads.
 - [ ] Tapping the file offers to install it (after allowing “Install unknown apps” once).
-- [ ] App icon = chef-hat emblem on cream; opens straight to the admin login (no address bar).
+- [ ] App icon = smiling chef hat on deep red (v2.1.0); opens straight to the admin login (no address bar).
 - [ ] Log in → dashboard loads; orders arrive and the chime plays.
 - [ ] (New version 2.0.1) Re-download the APK and install it over the old app, open it once,
       and tap **Allow** for notifications → toast “Order alerts are on…”; a permanent
@@ -139,6 +148,7 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
       "Call us" (EN / FR / AR texts).
 - [ ] Opening <https://qrrestodz.github.io/smile-food-/customer-app/SmileFood.apk> (or tapping the
       card) downloads `SmileFood.apk`; it installs after allowing “Install unknown apps” once.
+- [ ] App icon (v1.1.0) = bold smiling chef hat in cream & gold on deep red, clearly readable on the home screen (also the site tab favicon / iPhone Add to Home Screen icon).
 - [ ] App opens the live site full-screen (welcome page, no address bar, no browser UI); the
       “Get our Android app” card is **not** shown inside the app.
 - [ ] Menu, cart, checkout → Place order works; the confirmation shows the order number.
@@ -154,7 +164,7 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 
 ## H. Before handing out the link
 
-- [ ] `supabase/schema.sql` + `seed.sql` ran without errors on the real Supabase project.
+- [ ] `supabase/schema.sql` (+ `order-safety.sql` for existing projects) + `seed.sql` ran without errors on the real Supabase project.
 - [ ] Admin user created, **Auto Confirm** done, and added to `public.admins`.
 - [ ] “Allow new users to sign up” turned **off** in Supabase Auth.
 - [ ] `config.js` has the **Project URL** + **anon / publishable key** (never `service_role`).
@@ -172,7 +182,7 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 - Payment is **cash on delivery** only (no online payment gateway).
 - New-order alerts rely on the dashboard tab staying open (polling every ~4 s); it is not a push
   notification when the browser is fully closed.
-- Tracking requires the **order number + phone** (no customer accounts/passwords).
+- Tracking requires the **private tracking code** given at checkout (no customer accounts/passwords).
 - Admin is a single shared login (one or more users can be added to `public.admins` if needed).
 - The menu has no product photos beyond emoji labels.
 - Supabase free tier pauses a project after ~1 week with no activity; opening the Supabase

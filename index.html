@@ -6,6 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Smile Food</title>
 <link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#92101f">
 <link rel="preload" as="image" href="img/logo.webp" fetchpriority="high">
 <!-- Supabase config mirrored from config.js (kept inline to avoid an extra request before first paint; admin/ still loads ../config.js) -->
 <style>
@@ -255,6 +257,18 @@ body.editing .hint{color:var(--cr);font-weight:600}
 .trk-tot{display:flex;justify-content:space-between;margin-top:6px;padding-top:8px;border-top:1px solid var(--ln);font:700 16px var(--sans)}.trk-tot b{color:var(--cr)}
 .trk-auto{margin:8px 0 0;text-align:center;font-size:11.5px;color:var(--mu)}
 .trk-msg{font-size:14px;margin:6px 0;color:var(--ink)}
+.hp{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+.okcode{margin:0 0 12px;padding:10px 12px;border:1px dashed var(--ye);background:rgba(245,184,0,.1);border-radius:4px;text-align:start}
+.okcode span{display:block;font:600 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
+.okcode code{display:block;margin:6px 0;font:600 12px/1.45 ui-monospace,Consolas,monospace;word-break:break-all;color:var(--ink);direction:ltr;text-align:left;user-select:all}
+.okcode .cpb{border:1px solid var(--cr);background:none;color:var(--cr);border-radius:2px;font:600 12px var(--sans);padding:5px 12px;cursor:pointer}
+.okcode p{margin:7px 0 0;font-size:11.5px;color:var(--mu);line-height:1.4}
+.trked{margin:0 0 6px;font:600 12px var(--sans);color:var(--or)}
+.edbt{margin-top:12px}
+.trkfl{margin:10px 0 0;padding:8px 10px;border:1px solid #25d366;border-radius:4px;color:var(--ink);background:rgba(37,211,102,.12);font:600 13px var(--sans);text-align:center}
+.trk-rec{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.trk-rec button{border:1px solid var(--ye);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 12px var(--sans);cursor:pointer}
+.trk-rec button:hover{border-color:var(--cr);color:var(--cr)}
 .wb.g{background:#fff7df;color:#2a1a17;border:2px solid #f5b800;text-decoration:none}
 .wb.g i{background:#f5b800;color:#5a0a14}
 /* self-hosted fonts (instead of blocking Google Fonts) */
@@ -345,7 +359,7 @@ Object.assign(U.en,{hero:'Choose your dishes and send your order on WhatsApp, or
 Object.assign(U.fr,{hero:'Composez votre commande et envoyez-la sur WhatsApp, ou appelez-nous.',ft:'Prix en dinars algériens (DA). Commandez sur WhatsApp ou appelez le 0673455742 / 0799917014.',add:'Touchez un prix pour ajouter le plat à votre commande',view:'Voir ma commande',title:'Votre commande',name:'Votre nom',del:'Livraison',pick:'À emporter',addr:'Ajoutez votre adresse de livraison exacte',notes:'Remarques (suppléments, sauces, allergies…)',total:'Total',fee:'Frais de livraison non inclus.',send:'Envoyer la commande sur WhatsApp',empty:'Votre commande est vide. Touchez un prix sur la carte pour ajouter un plat.',req:'Veuillez indiquer votre nom.',reqA:'Veuillez indiquer votre adresse de livraison exacte.',msg:'Nouvelle commande',nt:'Remarques',close:'Fermer',sub:'Sous-total',feeL:'Frais de livraison',feeTbc:'confirmés par le restaurant',feeAsk:'Partagez votre position pour calculer les frais de livraison.',far:'Votre position est hors de notre zone de livraison. Appelez-nous.',free:'Offerts',grand:'Total avec livraison',est:'estimés',locb:'Partager ma position',locok:'Position enregistrée',locE:'Impossible d’obtenir votre position. Saisissez votre adresse.',locL:'Position',dist:'Distance',find:'Nous trouver',openM:'Ouvrir dans Google Maps',dirs:'Itinéraire',tel:'Numéro de téléphone',reqP:'Veuillez saisir un numéro mobile algérien valide (ex. 0555 12 34 56).'});
 Object.assign(U.ar,{hero:'اختاروا أطباقكم وأرسلوا طلبكم عبر واتساب، أو اتصلوا بنا.',ft:'الأسعار بالدينار الجزائري (دج). للطلب عبر واتساب أو الاتصال: 0673455742 / 0799917014.',add:'اضغطوا على السعر لإضافة الصنف إلى طلبكم',view:'عرض الطلب',title:'طلبكم',name:'الاسم',del:'توصيل',pick:'استلام من المطعم',addr:'أضيفوا عنوان التوصيل بدقة',notes:'ملاحظات (إضافات، صلصات، حساسية…)',total:'المجموع',fee:'لا تشمل رسوم التوصيل.',send:'إرسال الطلب عبر واتساب',empty:'طلبكم فارغ. اضغطوا على سعر أي صنف في القائمة لإضافته.',req:'يرجى إدخال الاسم.',reqA:'يرجى إدخال عنوان التوصيل بدقة.',msg:'طلب جديد',nt:'ملاحظات',close:'إغلاق',sub:'مجموع الطلب',feeL:'رسوم التوصيل',feeTbc:'يؤكدها المطعم',feeAsk:'شاركوا موقعكم لحساب رسوم التوصيل.',far:'موقعكم خارج منطقة التوصيل. يرجى الاتصال بنا.',free:'مجاني',grand:'المجموع مع التوصيل',est:'تقديرية',locb:'مشاركة موقعي',locok:'تم حفظ الموقع',locE:'تعذّر تحديد موقعكم. يرجى كتابة العنوان.',locL:'الموقع',dist:'المسافة',find:'موقعنا',openM:'افتح في خرائط جوجل',dirs:'الاتجاهات',tel:'رقم الهاتف',reqP:'يرجى إدخال رقم هاتف جزائري صالح (مثال: 0555 12 34 56).'});
 let WA='213781673388',WI='<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.600 15.100L2 22l5-1.300A10 10 0 1012 2zm5.200 14.200c-.2.600-1.300 1.200-1.800 1.200-.5.100-1.100.1-1.800-.1-.4-.1-1-.3-1.700-.6-3-1.300-5-4.300-5.100-4.500-.1-.2-1.200-1.600-1.200-3s.7-2.100 1-2.400c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.100 1.500 1.800 1 .9 1.900 1.200 2.200 1.300.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.900.9c.3.1.5.2.5.3.1.2.1.7-.1 1.300z"/></svg>';
-const cart={},F={n:'',p:'',t:'d',a:'',o:'',loc:null,le:'',lb:0,z:''};
+const cart={},F={n:'',p:'',t:'d',a:'',o:'',loc:null,le:'',lb:0,z:'',hp:''};
 const nm=x=>x.replace(/[\s.\-()]/g,'').replace(/^(\+|00)?213/,'0'),okp=()=>/^0[567]\d{8}$/.test(nm(F.p));let E='';
 const gl=a=>Array.isArray(a)?a[['en','fr','ar'].indexOf(L)]:a;
 const esc=x=>x.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -360,7 +374,11 @@ function tg(r,i){const cur=act[r];if(!cur||!cart[cur])return;const[k,ss]=cur.spl
 function cls(r){delete act[r];upd()}
 function sph(r){const u=U[L],lk=act[r],[k,ss]=lk.split('|'),d=+k.split('.')[3],c=C[+k.split('.')[0]],on=ss?ss.split(',').map(Number):[];
 return `<div class="sph"><span>${c.sd?u.spd:u.spt}</span><button class="sdn" onclick="cls('${r}')">${u.done}</button></div><div class="scs">${c.s.map((e,i)=>`<button class="sc${on.includes(i)?' on':''}" onclick="tg('${r}',${i})"><span>${tr(e[0])}</span><b>+${sprice(e[1],d)} ${u.cur}</b></button>`).join('')}</div>`}
-function oc(v){ov.hidden=!v;document.body.style.overflow=v?'hidden':'';if(v){E='';CLOUD.view='cart';CLOUD.done=null;rc()}else{CLOUD.view='cart';CLOUD.done=null;if(CLOUD.tt){clearInterval(CLOUD.tt);CLOUD.tt=null}}}
+function oc(v){
+  if(!v&&CLOUD.view==='edit'){cloudEditCancel();return}
+  if(v){E='';CLOUD.view='cart';CLOUD.done=null;CLOUD.edit=null;CLOUD.cartBak=null;if(CLOUD.tt){clearInterval(CLOUD.tt);CLOUD.tt=null}ov.hidden=false;document.body.style.overflow='hidden';if(!CLOUD.ref)CLOUD.ref=newRef();rc()}
+  else{CLOUD.view='cart';CLOUD.done=null;CLOUD.edit=null;CLOUD.cartBak=null;CLOUD.ref=null;ov.hidden=true;document.body.style.overflow='';if(CLOUD.tt){clearInterval(CLOUD.tt);CLOUD.tt=null}}
+}
 function link(){const u=U[L],ks=Object.keys(cart),q=quote(),S=tot(),ok=q.state==='ok';
 const ln=ks.map(k=>{const i=info(k),n=cart[k];return `• ${n} × ${i.name}${i.lab?` (${i.lab})`:''}${i.sup.length?` (+ ${i.sup.join(', ')})`:''} — ${i.price*n} ${u.cur}`}).join('\n');
 const A=[`*Smile Food — ${u.msg}*`,'',ln,'',`${u.sub}: ${S} ${u.cur}`];
@@ -371,14 +389,28 @@ if(F.o.trim())A.push(`${u.nt}: ${F.o.trim()}`);
 return 'https://wa.me/'+WA+'?text='+encodeURIComponent(A.join('\n'))}
 function sl(){const a=document.getElementById('wa');if(a)a.href=link()}
 function chk(){const u=U[L];if(!F.n.trim()){E=u.req;rc();return false}if(!okp()){E=u.reqP;rc();return false}if(F.t==='d'&&!F.a.trim()&&!F.loc){E=u.reqA;rc();return false}if(F.t==='d'&&!F.z){E=u.reqZ;rc();return false}return true}
-function rc(){if(CLOUD.view==='done'&&CLOUD.done){ov.innerHTML=cloudDone();return}if(CLOUD.view==='track'){cloudTrackRender();return}const u=U[L],ks=Object.keys(cart);let h=`<div class="sheet" role="dialog" aria-modal="true"><div class="shh"><div class="stl gt">${u.title}</div><button class="x" onclick="oc(false)" aria-label="${u.close}">✕</button></div>`;
-if(!ks.length)h+=`<p class="empty">${u.empty}</p>`;else{
-h+=ks.map(k=>{const i=info(k),q=cart[k];return `<div class="cr"><div class="cn">${i.name}${i.lab?` <small>(${i.lab})</small>`:''}${i.sup.length?`<em>+ ${i.sup.join(' · ')}</em>`:''}<span>${i.price} ${u.cur}</span></div><div class="qt"><button onclick="chg('${k}',-1)" aria-label="−">−</button><b>${q}</b><button onclick="chg('${k}',1)" aria-label="+">+</button></div><div class="cl2">${i.price*q}</div></div>`}).join('');
-h+=`<label>${u.name}<input value="${esc(F.n)}" oninput="F.n=this.value;sl()" autocomplete="name"></label><label>${u.tel}<input type="tel" inputmode="tel" dir="ltr" value="${esc(F.p)}" oninput="F.p=this.value;sl()" autocomplete="tel" placeholder="05 55 12 34 56"></label><div class="seg"><label><input type="radio" name="ty" ${F.t==='d'?'checked':''} onchange="F.t='d';rc()">${u.del}</label><label><input type="radio" name="ty" ${F.t==='p'?'checked':''} onchange="F.t='p';rc()">${u.pick}</label></div>`;
-if(F.t==='d')h+=`<div class="zt">${u.zl}</div><div class="zs">${ZONES.map(z=>`<label class="zo"><input type="radio" name="zn" ${F.z===z.id?'checked':''} onchange="F.z='${z.id}';rc()"><span>${gl(z.name)}</span><b>${z.fee} ${u.cur}</b></label>`).join('')}</div>`;
-if(F.t==='d')h+=`<label>${u.addr}<input value="${esc(F.a)}" oninput="F.a=this.value;sl()" autocomplete="street-address"></label>`+locui();
-h+=`<label>${u.notes}<textarea rows="3" oninput="F.o=this.value;sl()">${esc(F.o)}</textarea></label>${totals()}${E?`<p class="er">${E}</p>`:''}${CLOUD_ON?cloudBtns():`<a id="wa" class="wa" target="_blank" rel="noopener" href="${link()}" onclick="return chk()">${WI}${u.send}</a>`}`}
-ov.innerHTML=h+'</div>'}
+function rc(){
+  if(CLOUD.view==='done'&&CLOUD.done){ov.innerHTML=cloudDone();return}
+  if(CLOUD.view==='track'){cloudTrackRender();return}
+  const u=U[L],ks=Object.keys(cart),ed=CLOUD.view==='edit';
+  let h=`<div class="sheet" role="dialog" aria-modal="true"><div class="shh"><div class="stl gt">${ed?u.editTitle:u.title}</div><button class="x" onclick="${ed?'cloudEditCancel()':'oc(false)'}" aria-label="${u.close}">✕</button></div>`;
+  if(ed)h+=`<p class="fee" style="margin:0 0 10px">${u.editFor} <b dir="ltr">${esc((CLOUD.edit&&CLOUD.edit.number)||'')}</b></p>`;
+  if(!ks.length){
+    h+=`<p class="empty">${ed?u.err_EMPTY:u.empty}</p>`;
+    if(ed)h+=`<button type="button" class="wa2 lnk" onclick="cloudEditCancel()">${u.eCancel}</button>`;
+  }else{
+    h+=ks.map(k=>{const i=info(k),q=cart[k];return `<div class="cr"><div class="cn">${i.name}${i.lab?` <small>(${i.lab})</small>`:''}${i.sup.length?`<em>+ ${i.sup.join(' · ')}</em>`:''}<span>${i.price} ${u.cur}</span></div><div class="qt"><button onclick="chg('${k}',-1)" aria-label="−">−</button><b>${q}</b><button onclick="chg('${k}',1)" aria-label="+">+</button></div><div class="cl2">${i.price*q}</div></div>`}).join('');
+    if(!ed)h+=`<label>${u.name}<input value="${esc(F.n)}" oninput="F.n=this.value;sl()" autocomplete="name"></label><label>${u.tel}<input type="tel" inputmode="tel" dir="ltr" value="${esc(F.p)}" oninput="F.p=this.value;sl()" autocomplete="tel" placeholder="05 55 12 34 56"></label><div class="seg"><label><input type="radio" name="ty" ${F.t==='d'?'checked':''} onchange="F.t='d';rc()">${u.del}</label><label><input type="radio" name="ty" ${F.t==='p'?'checked':''} onchange="F.t='p';rc()">${u.pick}</label></div>`;
+    if(F.t==='d')h+=`<div class="zt">${u.zl}</div><div class="zs">${ZONES.map(z=>`<label class="zo"><input type="radio" name="zn" ${F.z===z.id?'checked':''} onchange="F.z='${z.id}';rc()"><span>${gl(z.name)}</span><b>${z.fee} ${u.cur}</b></label>`).join('')}</div>`;
+    if(F.t==='d')h+=`<label>${u.addr}<input value="${esc(F.a)}" oninput="F.a=this.value;sl()" autocomplete="street-address"></label>`+locui();
+    h+=`<label>${u.notes}<textarea rows="3" oninput="F.o=this.value;sl()">${esc(F.o)}</textarea></label>`;
+    if(!ed)h+=`<div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off" oninput="F.hp=this.value"></label></div>`;
+    h+=`${totals()}${E?`<p class="er">${E}</p>`:''}`;
+    if(ed)h+=`<button type="button" id="ordb" class="wa ord"${CLOUD.busy?' disabled':''} onclick="cloudEditSave()">${CLOUD.busy?u.editSaving:u.editSave}</button><button type="button" class="wa2 lnk" onclick="cloudEditCancel()">${u.eCancel}</button>`;
+    else h+=CLOUD_ON?cloudBtns():`<a id="wa" class="wa" target="_blank" rel="noopener" href="${link()}" onclick="return chk()">${WI}${u.send}</a>`;
+  }
+  ov.innerHTML=h+'</div>';
+}
 function upd(){const u=U[L],n=Object.values(cart).reduce((a,b)=>a+b,0);fab.hidden=!n;fab.textContent=`${u.view} (${n}) · ${tot()} ${u.cur}`;
 const cnt={};Object.keys(cart).forEach(lk=>{const b=lk.split('|')[0];cnt[b]=(cnt[b]||0)+cart[lk]});document.querySelectorAll('.pc').forEach(b=>{const q=cnt[b.dataset.k];if(q)b.dataset.n=q;else delete b.dataset.n});document.querySelectorAll('.sp').forEach(el=>{const r=el.dataset.r,lk=act[r];if(lk&&cart[lk]){el.hidden=false;el.innerHTML=sph(r)}else if(!el.hidden){el.hidden=true;el.innerHTML=''}});if(!ov.hidden)rc()}
 Object.assign(U.en,{home:'Home',wt:'Welcome',ws:'Pizza, burgers, tacos, grills and more.',b1:'View the menu',b1s:'All dishes and prices',b2:'Order on WhatsApp',b2s:'Pick your dishes and send your order',b3:'Call us',b3s:'Tap a number to call',how:'How to order',steps:['Choose your dishes: tap a price on the menu.','Check your order, then enter your name and phone number.','Send it on WhatsApp. We reply to confirm.'],app:'Get our Android app',appS:'Free — the menu and online ordering on your phone'});
@@ -550,13 +582,16 @@ document.body.classList.toggle('editing',!!EDON)}
 if(!CLOUD_ON&&/[?&]edit=1/.test(location.search))EDON=true;
 
 // ===== CLOUD MODE (Supabase: live menu, online orders, order tracking) =====
-const CLOUD={view:'cart',busy:false,done:null,tt:null,settings:null,ready:false,offline:false,rows:{},sups:{},track:null,lastKey:'smilefood-orders-v1'};
+const CLOUD={view:'cart',busy:false,done:null,tt:null,settings:null,ready:false,offline:false,rows:{},sups:{},byId:{},supIdx:{},track:null,lastKey:'smilefood-orders-v1',ref:null,edit:null,cartBak:null};
 const TRK='<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 10.600V6h-2v7.400l5.200 3.100 1-1.700-4.200-2.200z"/></svg>';
 const AND='<svg viewBox="0 0 24 24"><path d="M17.6 9.5l1.6-2.8c.1-.2 0-.5-.2-.6-.2-.1-.5 0-.6.2l-1.6 2.8c-1.2-.5-2.5-.8-3.8-.8s-2.6.3-3.8.8L7.6 6.3c-.1-.2-.4-.3-.6-.2-.2.1-.3.4-.2.6l1.6 2.8C5.4 11 3.5 13.5 3.2 16.5h17.6c-.3-3-2.2-5.5-5.2-7zM8.5 14.2c-.5 0-.8-.4-.8-.8s.4-.8.8-.8.8.4.8.8-.4.8-.8.8zm7 0c-.5 0-.8-.4-.8-.8s.4-.8.8-.8.8.4.8.8-.4.8-.8.8z"/></svg>';
 Object.assign(U.en,{b2:'Order online',b2s:'Choose your dishes and send your order',steps:['Choose your dishes: tap a price on the menu.','Check your order, then enter your name and phone number.','Place your order. We confirm it, and you can follow its status.'],track:'Track my order',trackS:'Follow your order status',ordBtn:'Place order',sending:'Sending…',ordClosed:'Online ordering is closed for now. Please call us to order.',ordOk:'Order received!',ordNo:'Order number',ordWait:'Waiting for the restaurant to confirm your order. You can follow it here.',ordTrack:'Track my order',ordMore:'Back to the menu',trkTitle:'Track my order',trkHint:'Enter your order number and the phone number you used.',ordPhone:'Phone',ordNum:'Order number',trkBtn:'Check order',trkLoad:'Checking…',trkNotFound:'No order found with this number and phone.',trkAuto:'Updates automatically.',soldOut:'Sold out',st_pending:'Waiting for approval',st_approved:'Approved',st_preparing:'Preparing',st_out_for_delivery:'Out for delivery',st_delivered:'Delivered',st_rejected:'Rejected',tstep_pending:'Order received',tstep_approved:'Approved',tstep_preparing:'Preparing',tstep_out_for_delivery:'Out for delivery',tstep_delivered:'Delivered',trkApproved:'The restaurant accepted your order.',trkPreparing:'Your order is being prepared.',trkOut:'Your order is on its way.',trkDelivered:'Enjoy your meal!',trkRejected:'Sorry, the restaurant could not accept this order.',trkReason:'Reason',err_NAME:'Please enter your name.',err_PHONE:'Please enter a valid Algerian phone number (example: 0555 12 34 56).',err_ADDRESS:'Please enter your delivery address.',err_ZONE:'Please choose your delivery area.',err_EMPTY:'Your order is empty.',err_ORDERING_CLOSED:'Online ordering is closed for now. Please call us.',err_ITEM_UNAVAILABLE:'Some items are no longer available. Please check your order and try again.',err_ITEM_NOT_FOUND:'The menu was updated. Please reload the page and try again.',err_SUPPLEMENT_NOT_FOUND:'The menu was updated. Please reload the page and try again.',err_QTY:'Invalid quantity.',err_NOTES:'Notes are too long.',err_BAD_REQUEST:'Something went wrong with the order. Please reload the page and try again.',err_FAIL:'Could not send the order. Check your connection and try again, or order on WhatsApp.'});
 Object.assign(U.fr,{b2:'Commander en ligne',b2s:'Choisissez vos plats et envoyez votre commande',steps:['Choisissez vos plats : touchez un prix sur la carte.','Vérifiez votre commande, puis indiquez votre nom et votre téléphone.','Passez votre commande. Nous la confirmons, et vous pouvez suivre son statut.'],track:'Suivre ma commande',trackS:'Suivez l’état de votre commande',ordBtn:'Passer la commande',sending:'Envoi…',ordClosed:'La commande en ligne est fermée pour le moment. Veuillez nous appeler.',ordOk:'Commande reçue !',ordNo:'Numéro de commande',ordWait:'En attente de confirmation par le restaurant. Vous pouvez suivre votre commande ici.',ordTrack:'Suivre ma commande',ordMore:'Retour à la carte',trkTitle:'Suivre ma commande',trkHint:'Saisissez votre numéro de commande et le téléphone utilisé.',ordPhone:'Téléphone',ordNum:'Numéro de commande',trkBtn:'Vérifier',trkLoad:'Vérification…',trkNotFound:'Aucune commande trouvée avec ce numéro et ce téléphone.',trkAuto:'Mise à jour automatique.',soldOut:'Épuisé',st_pending:'En attente d’approbation',st_approved:'Acceptée',st_preparing:'En préparation',st_out_for_delivery:'En cours de livraison',st_delivered:'Livrée',st_rejected:'Refusée',tstep_pending:'Commande reçue',tstep_approved:'Acceptée',tstep_preparing:'En préparation',tstep_out_for_delivery:'En cours de livraison',tstep_delivered:'Livrée',trkApproved:'Le restaurant a accepté votre commande.',trkPreparing:'Votre commande est en préparation.',trkOut:'Votre commande est en route.',trkDelivered:'Bon appétit !',trkRejected:'Désolé, le restaurant n’a pas pu accepter cette commande.',trkReason:'Raison',err_NAME:'Veuillez saisir votre nom.',err_PHONE:'Veuillez saisir un numéro de téléphone algérien valide (exemple : 0555 12 34 56).',err_ADDRESS:'Veuillez saisir votre adresse de livraison.',err_ZONE:'Veuillez choisir votre zone de livraison.',err_EMPTY:'Votre commande est vide.',err_ORDERING_CLOSED:'La commande en ligne est fermée pour le moment. Veuillez nous appeler.',err_ITEM_UNAVAILABLE:'Certains plats ne sont plus disponibles. Vérifiez votre commande et réessayez.',err_ITEM_NOT_FOUND:'La carte a été mise à jour. Rechargez la page et réessayez.',err_SUPPLEMENT_NOT_FOUND:'La carte a été mise à jour. Rechargez la page et réessayez.',err_QTY:'Quantité invalide.',err_NOTES:'Les notes sont trop longues.',err_BAD_REQUEST:'Un problème est survenu avec la commande. Rechargez la page et réessayez.',err_FAIL:'Impossible d’envoyer la commande. Vérifiez votre connexion et réessayez, ou commandez sur WhatsApp.'});
 Object.assign(U.ar,{b2:'اطلبوا عبر الإنترنت',b2s:'اختاروا أطباقكم وأرسلوا طلبكم',steps:['اختاروا أطباقكم: اضغطوا على سعر الصنف في القائمة.','راجعوا طلبكم، ثم أدخلوا اسمكم ورقم هاتفكم.','أرسلوا الطلب. سنؤكده لكم، ويمكنكم متابعة حالته.'],track:'تتبّع طلبي',trackS:'تابعوا حالة طلبكم',ordBtn:'تأكيد الطلب',sending:'جارٍ الإرسال…',ordClosed:'الطلب عبر الإنترنت مغلق حالياً. يرجى الاتصال بنا.',ordOk:'تم استلام طلبكم!',ordNo:'رقم الطلب',ordWait:'طلبكم بانتظار تأكيد المطعم. يمكنكم متابعته من هنا.',ordTrack:'تتبّع الطلب',ordMore:'العودة إلى القائمة',trkTitle:'تتبّع طلبي',trkHint:'أدخلوا رقم الطلب ورقم الهاتف الذي استعملتموه.',ordPhone:'رقم الهاتف',ordNum:'رقم الطلب',trkBtn:'تحقّق',trkLoad:'جارٍ التحقق…',trkNotFound:'لم يتم العثور على طلب بهذا الرقم وهذا الهاتف.',trkAuto:'يتم التحديث تلقائياً.',soldOut:'نفدت الكمية',st_pending:'بانتظار الموافقة',st_approved:'تمت الموافقة',st_preparing:'قيد التحضير',st_out_for_delivery:'قيد التوصيل',st_delivered:'تم التسليم',st_rejected:'مرفوض',tstep_pending:'تم استلام الطلب',tstep_approved:'تمت الموافقة',tstep_preparing:'قيد التحضير',tstep_out_for_delivery:'قيد التوصيل',tstep_delivered:'تم التسليم',trkApproved:'وافق المطعم على طلبكم.',trkPreparing:'طلبكم قيد التحضير.',trkOut:'طلبكم في الطريق إليكم.',trkDelivered:'شهية طيبة!',trkRejected:'نعتذر، لم يتمكن المطعم من قبول هذا الطلب.',trkReason:'السبب',err_NAME:'يرجى إدخال الاسم.',err_PHONE:'يرجى إدخال رقم هاتف جزائري صالح (مثال: 0555 12 34 56).',err_ADDRESS:'يرجى إدخال عنوان التوصيل بدقة.',err_ZONE:'يرجى اختيار منطقة التوصيل.',err_EMPTY:'طلبكم فارغ.',err_ORDERING_CLOSED:'الطلب عبر الإنترنت مغلق حالياً. يرجى الاتصال بنا.',err_ITEM_UNAVAILABLE:'بعض الأصناف لم تعد متوفرة. يرجى مراجعة طلبكم والمحاولة مرة أخرى.',err_ITEM_NOT_FOUND:'تم تحديث القائمة. يرجى إعادة تحميل الصفحة والمحاولة مرة أخرى.',err_SUPPLEMENT_NOT_FOUND:'تم تحديث القائمة. يرجى إعادة تحميل الصفحة والمحاولة مرة أخرى.',err_QTY:'كمية غير صالحة.',err_NOTES:'الملاحظات طويلة جداً.',err_BAD_REQUEST:'حدث خطأ في الطلب. يرجى إعادة تحميل الصفحة والمحاولة مرة أخرى.',err_FAIL:'تعذّر إرسال الطلب. تحققوا من اتصالكم وحاولوا مرة أخرى، أو اطلبوا عبر واتساب.'});
 
+Object.assign(U.en,{trkHint:'Enter the tracking code you received when you ordered.',trkNotFound:'No order found with this tracking code.',trkCode:'Tracking code',trkCodePh:'Paste your tracking code',trkCopy:'Copy',trkCopied:'Copied!',trkCodeLbl:'Tracking code',trkSave:'Keep this code to follow your order. Do not share it with anyone.',trkRecent:'Your recent orders',editOrd:'Edit my order',editTitle:'Edit my order',editFor:'Order',editSave:'Save changes',editSaving:'Saving…',editDone:'Your order has been updated.',edited:'Edited',editNoAddr:'Please enter your delivery address.',err_RATE_LIMITED:'Too many attempts. Please wait a moment and try again.',err_TOO_MANY_ORDERS:'You already have 3 active orders with this phone number. Please wait for one of them to be completed.',err_ORDER_BLOCKED:'Orders from this phone number are temporarily blocked after repeated rejections. Please call us.',err_NOT_FOUND:'Order not found. Check your tracking code and try again.',err_NOT_EDITABLE:'This order can no longer be edited because it is already on its way or finished.'});
+Object.assign(U.fr,{trkHint:'Saisissez le code de suivi reçu lors de votre commande.',trkNotFound:'Aucune commande trouvée avec ce code de suivi.',trkCode:'Code de suivi',trkCodePh:'Collez votre code de suivi',trkCopy:'Copier',trkCopied:'Copié !',trkCodeLbl:'Code de suivi',trkSave:'Conservez ce code pour suivre votre commande. Ne le partagez avec personne.',trkRecent:'Vos commandes récentes',editOrd:'Modifier ma commande',editTitle:'Modifier ma commande',editFor:'Commande',editSave:'Enregistrer les modifications',editSaving:'Enregistrement…',editDone:'Votre commande a été mise à jour.',edited:'Modifiée',editNoAddr:'Veuillez saisir votre adresse de livraison.',err_RATE_LIMITED:'Trop de tentatives. Veuillez patienter un instant et réessayer.',err_TOO_MANY_ORDERS:'Vous avez déjà 3 commandes actives avec ce numéro. Veuillez attendre qu’une commande soit terminée.',err_ORDER_BLOCKED:'Les commandes avec ce numéro sont temporairement bloquées après plusieurs refus. Veuillez nous appeler.',err_NOT_FOUND:'Commande introuvable. Vérifiez votre code de suivi et réessayez.',err_NOT_EDITABLE:'Cette commande ne peut plus être modifiée car elle est déjà en cours de livraison ou terminée.'});
+Object.assign(U.ar,{trkHint:'أدخلوا رمز التتبّع الذي استلمتموه عند الطلب.',trkNotFound:'لم يتم العثور على طلب بهذا الرمز.',trkCode:'رمز التتبّع',trkCodePh:'الصقوا رمز التتبّع',trkCopy:'نسخ',trkCopied:'تم النسخ!',trkCodeLbl:'رمز التتبّع',trkSave:'احتفظوا بهذا الرمز لمتابعة طلبكم، ولا تشاركوه مع أحد.',trkRecent:'طلباتكم الأخيرة',editOrd:'تعديل طلبي',editTitle:'تعديل طلبي',editFor:'الطلب',editSave:'حفظ التعديلات',editSaving:'جارٍ الحفظ…',editDone:'تم تحديث طلبكم.',edited:'تم التعديل',editNoAddr:'يرجى إدخال عنوان التوصيل.',err_RATE_LIMITED:'طلبات كثيرة جداً. يرجى الانتظار قليلاً والمحاولة مرة أخرى.',err_TOO_MANY_ORDERS:'لديكم بالفعل 3 طلبات نشطة بهذا الرقم. يرجى انتظار اكتمال أحدها.',err_ORDER_BLOCKED:'تم حظر الطلبات من هذا الرقم مؤقتاً بعد الرفض المتكرر. يرجى الاتصال بنا.',err_NOT_FOUND:'لم يتم العثور على الطلب. تحققوا من رمز التتبّع وحاولوا مرة أخرى.',err_NOT_EDITABLE:'لم يعد من الممكن تعديل هذا الطلب لأنه في طور التوصيل أو منتهٍ.'});
 async function cloudApi(path,opts){
   const o=opts||{};
   const ctl=('AbortController' in window)?new AbortController():null;
@@ -610,7 +645,7 @@ function cloudApply(cats,grps,items,sups,zones,labels,settings){
   ZONES.length=0;
   (zones||[]).forEach(z=>ZONES.push({id:String(z.id),fee:Number(z.fee)||0,name:n3(z.name)}));
   const byPos=(a,b)=>(a.position||0)-(b.position||0);
-  CLOUD.rows={};CLOUD.sups={};
+  CLOUD.rows={};CLOUD.sups={};CLOUD.byId={};CLOUD.supIdx={};
   const C2=((cats||[]).slice().sort(byPos)).map((cat,j)=>{
     const c={i:cat.emoji||'🍽',n:n3(cat.name)};
     if(cat.note)c.note=n3(cat.note);
@@ -623,7 +658,7 @@ function cloudApply(cats,grps,items,sups,zones,labels,settings){
         const pr=(Array.isArray(it.prices)&&it.prices.length?it.prices:[0]).map(Number);
         const w=[n3(it.name),Array.isArray(it.ingredients)&&it.ingredients.length?it.ingredients.map(String):0,pr];
         w._av=it.is_available!==false;
-        CLOUD.rows[j+'.'+ti+'.'+ri]={id:it.id};
+        CLOUD.rows[j+'.'+ti+'.'+ri]={id:it.id};CLOUD.byId[it.id]={k:j+'.'+ti+'.'+ri,j:j};
         return w;
       });
       const t={c:ck,r};
@@ -635,7 +670,7 @@ function cloudApply(cats,grps,items,sups,zones,labels,settings){
       c.s=ss.map((s,si)=>{
         const key='@'+s.id;T[key]=n3(s.name);
         const pr=(Array.isArray(s.prices)&&s.prices.length?s.prices:[0]).map(Number);
-        CLOUD.sups[j+'.'+si]=s.id;
+        CLOUD.sups[j+'.'+si]=s.id;CLOUD.supIdx[s.id]={j:j,i:si};
         return [key,pr.every(x=>x===pr[0])?pr[0]:pr.join(' / ')];
       });
     }
@@ -661,21 +696,30 @@ function cloudResolve(){
   });
   return {items,missing};
 }
+function newRef(){
+  try{if(crypto&&crypto.randomUUID)return crypto.randomUUID()}catch(e){}
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)});
+}
+function cloudSavedOrders(){
+  try{const l=JSON.parse(localStorage.getItem(CLOUD.lastKey)||'[]');return Array.isArray(l)?l.filter(x=>x&&typeof x==='object'&&x.t):[]}catch(e){return []}
+}
 async function cloudOrder(){
   if(CLOUD.busy)return;
   if(!chk())return;
   const r=cloudResolve();
   if(r.missing.length){E=U[L].err_ITEM_NOT_FOUND;rc();return}
   if(!r.items.length){E=U[L].err_EMPTY;rc();return}
-  const payload={type:F.t==='d'?'delivery':'pickup',name:F.n.trim(),phone:F.p,address:F.t==='d'?F.a.trim():'',location:(F.t==='d'&&F.loc)?{lat:F.loc.lat,lng:F.loc.lng}:null,zone_id:F.t==='d'?F.z:null,notes:F.o.trim(),language:L,items:r.items};
+  if(!CLOUD.ref)CLOUD.ref=newRef();
+  const payload={type:F.t==='d'?'delivery':'pickup',name:F.n.trim(),phone:F.p,address:F.t==='d'?F.a.trim():'',location:(F.t==='d'&&F.loc)?{lat:F.loc.lat,lng:F.loc.lng}:null,zone_id:F.t==='d'?F.z:null,notes:F.o.trim(),language:L,items:r.items,hp:F.hp||'',client_ref:CLOUD.ref};
   CLOUD.busy=true;E='';rc();
   try{
     const res=await cloudApi('/rest/v1/rpc/place_order',{method:'POST',body:{p:payload}});
     CLOUD.busy=false;
     Object.keys(cart).forEach(k=>delete cart[k]);
     Object.keys(act).forEach(k=>delete act[k]);
-    CLOUD.done={order_number:res.order_number,total:res.total,subtotal:res.subtotal,delivery_fee:res.delivery_fee,type:payload.type,phone:nm(F.p),status:res.status};
-    try{const l=JSON.parse(localStorage.getItem(CLOUD.lastKey)||'[]');l.unshift({n:res.order_number,p:nm(F.p)});localStorage.setItem(CLOUD.lastKey,JSON.stringify(l.slice(0,10)))}catch(e){}
+    CLOUD.ref=null;F.hp='';
+    CLOUD.done={order_number:res.order_number,total:res.total,subtotal:res.subtotal,delivery_fee:res.delivery_fee,type:payload.type,phone:nm(F.p),status:res.status,token:res.track_token||''};
+    try{const l=cloudSavedOrders();l.unshift({n:res.order_number,t:res.track_token||'',ts:Date.now()});localStorage.setItem(CLOUD.lastKey,JSON.stringify(l.slice(0,10)))}catch(e){}
     CLOUD.view='done';
     upd();
     if(ov.hidden)rc();
@@ -685,29 +729,47 @@ async function cloudOrder(){
   }
 }
 function cloudLastOrder(){
-  try{const l=JSON.parse(localStorage.getItem(CLOUD.lastKey)||'[]');if(Array.isArray(l)&&l[0])return {n:l[0].n||'',p:l[0].p||''}}catch(e){}
-  return {n:'',p:''};
+  const l=cloudSavedOrders();
+  if(l[0])return {n:l[0].n||'',t:l[0].t||''};
+  return {n:'',t:''};
+}
+function fallbackCopy(txt){try{const a=document.createElement('textarea');a.value=txt;a.setAttribute('readonly','');a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}catch(e){}}
+function cloudCopy(btn,txt){
+  const u=U[L],done=()=>{if(btn){const o=btn.textContent;btn.textContent=u.trkCopied;setTimeout(()=>{try{btn.textContent=o}catch(e){}},1600)}};
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,()=>{fallbackCopy(txt);done()});return}}catch(e){}
+  fallbackCopy(txt);done();
 }
 function cloudDone(){
-  const u=U[L],d=CLOUD.done||{};
-  return `<div class="sheet" role="dialog" aria-modal="true"><div class="shh"><div class="stl gt">${u.ordOk}</div><button class="x" onclick="oc(false)" aria-label="${u.close}">✕</button></div><div class="okwrap"><div class="okic">✓</div><div class="okno">${u.ordNo}<b dir="ltr">${esc(d.order_number||'')}</b></div><p class="okmsg">${u.ordWait}</p><div class="oktot"><span>${u.total}</span><b>${d.total!=null?d.total:''} ${u.cur}</b></div><button type="button" class="wa ord" onclick="cloudTrackOpen('${esc(d.order_number||'')}','${esc(d.phone||'')}')">${u.ordTrack}</button><button type="button" class="wa2 lnk" onclick="oc(false)">${u.ordMore}</button></div></div>`;
+  const u=U[L],d=CLOUD.done||{},tok=d.token||'';
+  return `<div class="sheet" role="dialog" aria-modal="true"><div class="shh"><div class="stl gt">${u.ordOk}</div><button class="x" onclick="oc(false)" aria-label="${u.close}">✕</button></div><div class="okwrap"><div class="okic">✓</div><div class="okno">${u.ordNo}<b dir="ltr">${esc(d.order_number||'')}</b></div><p class="okmsg">${u.ordWait}</p><div class="oktot"><span>${u.total}</span><b>${d.total!=null?d.total:''} ${u.cur}</b></div>${tok?`<div class="okcode"><span>${u.trkCodeLbl}</span><code dir="ltr">${esc(tok)}</code><button type="button" class="cpb" onclick="cloudCopy(this,'${esc(tok)}')">${u.trkCopy}</button><p>${u.trkSave}</p></div>`:''}<button type="button" class="wa ord" onclick="cloudTrackOpen('${esc(tok)}')">${u.ordTrack}</button><button type="button" class="wa2 lnk" onclick="oc(false)">${u.ordMore}</button></div></div>`;
 }
-function cloudTrackOpen(num,phone){
-  const last=cloudLastOrder();
-  CLOUD.track={number:num||last.n||'',phone:phone||last.p||'',data:null,loading:false,err:'',searched:false};
-  CLOUD.view='track';
-  ov.hidden=false;document.body.style.overflow='hidden';
+function cloudTrackPoll(){
   if(CLOUD.tt){clearInterval(CLOUD.tt);CLOUD.tt=null}
-  if(CLOUD.track.number&&CLOUD.track.phone)cloudTrackFetch();
-  else cloudTrackRender();
   CLOUD.tt=setInterval(()=>{if(!ov.hidden&&CLOUD.view==='track'&&CLOUD.track&&CLOUD.track.data&&!CLOUD.track.loading)cloudTrackFetch(true)},15000);
 }
+function cloudTrackOpen(token){
+  const last=cloudLastOrder();
+  const tok=String(token||last.t||'').trim().toLowerCase();
+  CLOUD.cartBak=null;CLOUD.edit=null;
+  CLOUD.track={code:tok,data:null,loading:false,err:'',searched:false,orders:cloudSavedOrders().slice(0,3),flash:''};
+  CLOUD.view='track';
+  ov.hidden=false;document.body.style.overflow='hidden';
+  if(tok)cloudTrackFetch();else cloudTrackRender();
+  cloudTrackPoll();
+}
+function cloudTrackPick(tok){
+  const t=CLOUD.track;if(!t)return;
+  t.code=String(tok||'').trim().toLowerCase();t.data=null;t.err='';t.searched=false;t.flash='';
+  cloudTrackFetch();
+}
 function cloudTrackRender(){
-  const u=U[L],t=CLOUD.track||{number:'',phone:''};
+  const u=U[L],t=CLOUD.track||{code:'',data:null,orders:[]};
   let h=`<div class="sheet" role="dialog" aria-modal="true"><div class="shh"><div class="stl gt">${u.trkTitle}</div><button class="x" onclick="oc(false)" aria-label="${u.close}">✕</button></div>`;
-  h+=`<p class="fee">${u.trkHint}</p><label>${u.ordNum}<input id="tn" dir="ltr" value="${esc(t.number||'')}" placeholder="SF-261222-0001" autocomplete="off" oninput="CLOUD.track.number=this.value.trim()"></label>`;
-  h+=`<label>${u.ordPhone}<input id="tp" type="tel" inputmode="tel" dir="ltr" value="${esc(t.phone||'')}" placeholder="05 55 12 34 56" autocomplete="tel" oninput="CLOUD.track.phone=this.value"></label>`;
+  h+=`<p class="fee">${u.trkHint}</p>`;
+  if(t.orders&&t.orders.length)h+=`<div class="zt">${u.trkRecent}</div><div class="trk-rec">${t.orders.map(o=>`<button type="button" onclick="cloudTrackPick('${esc(o.t)}')">${esc(o.n||u.trkCode)}</button>`).join('')}</div>`;
+  h+=`<label>${u.trkCode}<input id="tc" dir="ltr" value="${esc(t.code||'')}" placeholder="${u.trkCodePh}" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="CLOUD.track.code=this.value.trim().toLowerCase()"></label>`;
   h+=`<button type="button" id="tgo" class="wa ord" style="margin-top:12px"${t.loading?' disabled':''} onclick="cloudTrackFetch()">${t.loading?u.trkLoad:u.trkBtn}</button>`;
+  if(t.flash)h+=`<p class="trkfl">✓ ${esc(t.flash)}</p>`;
   if(t.searched&&!t.loading&&!t.data&&!t.err)h+=`<p class="er" style="text-align:center">${u.trkNotFound}</p>`;
   if(t.err)h+=`<p class="er" style="text-align:center">${esc(t.err)}</p>`;
   h+=`<div id="trkbody">${t.data?cloudTrackBody(t.data):''}</div></div>`;
@@ -715,11 +777,12 @@ function cloudTrackRender(){
 }
 async function cloudTrackFetch(silent){
   const t=CLOUD.track;if(!t||t.loading)return;
-  if(!t.number||!t.phone){if(!silent){t.searched=true;t.data=null;t.err='';cloudTrackRender()}return}
+  const code=String(t.code||'').trim().toLowerCase();
+  if(!code){if(!silent){t.searched=true;t.data=null;t.err='';t.flash='';cloudTrackRender()}return}
   t.loading=true;
-  if(!silent){t.err='';t.data=null;t.searched=false;cloudTrackRender()}
+  if(!silent){t.err='';t.data=null;t.flash='';t.searched=false;cloudTrackRender()}
   try{
-    const data=await cloudApi('/rest/v1/rpc/track_order',{method:'POST',body:{p_number:t.number,p_phone:t.phone}});
+    const data=await cloudApi('/rest/v1/rpc/track_order',{method:'POST',body:{p_token:code}});
     if(CLOUD.track!==t)return;
     t.loading=false;t.data=data||null;t.searched=true;t.err='';
     if(t.data&&(t.data.status==='delivered'||t.data.status==='rejected')&&CLOUD.tt){clearInterval(CLOUD.tt);CLOUD.tt=null}
@@ -742,6 +805,7 @@ function cloudTrackBody(d){
   const msg={approved:u.trkApproved,preparing:u.trkPreparing,out_for_delivery:u.trkOut,delivered:u.trkDelivered};
   let h='<div class="trk">';
   h+=`<div class="trk-h"><b dir="ltr">${esc(d.order_number)}</b><span class="tag" style="font-size:13px;margin:0">${d.type==='delivery'?u.del:u.pick}</span></div>`;
+  if(d.edit_count>0)h+=`<p class="trked">✎ ${u.edited}${d.edited_at?' · '+fmt(d.edited_at):''}</p>`;
   if(rej){
     h+=`<div class="trk-rej"><b>${u.st_rejected}</b> — ${u.trkRejected}${d.status_note?`<br><small>${u.trkReason}: ${esc(d.status_note)}</small>`:''}</div>`;
   }else{
@@ -759,8 +823,77 @@ function cloudTrackBody(d){
   h+=`<div class="trk-tot"><span>${d.type==='delivery'?u.grand:u.total}</span><b>${d.total} ${u.cur}</b></div>`;
   if(d.type==='delivery'&&d.delivery_fee!=null)h+=`<p class="fee" style="margin:4px 0 0">${u.sub}: ${d.subtotal} ${u.cur} · ${u.feeL}: ${d.delivery_fee} ${u.cur}${d.zone_name?' · '+esc(pk(d.zone_name)):''}</p>`;
   if(d.notes)h+=`<p class="fee" style="margin:4px 0 0">${u.nt}: ${esc(d.notes)}</p>`;
+  if(d.can_edit)h+=`<button type="button" class="wa ord edbt" onclick="cloudEditOpen()">${u.editOrd}</button>`;
   h+=`<p class="trk-auto">${u.trkAuto}</p></div>`;
   return h;
+}
+/* ----- edit my order (allowed while pending / approved / preparing) ----- */
+function cloudBakRestore(){
+  const b=CLOUD.cartBak;if(!b)return;
+  Object.keys(cart).forEach(k=>delete cart[k]);Object.keys(b.cart).forEach(k=>cart[k]=b.cart[k]);
+  Object.keys(act).forEach(k=>delete act[k]);Object.keys(b.act).forEach(k=>act[k]=b.act[k]);
+  Object.keys(F).forEach(k=>delete F[k]);Object.assign(F,b.F);
+  CLOUD.cartBak=null;
+}
+function cloudEditOpen(){
+  const t=CLOUD.track,d=t&&t.data;
+  if(!d||!d.can_edit)return;
+  const nc={},na={};let missing=false;
+  (d.items||[]).forEach(it=>{
+    const ref=CLOUD.byId&&CLOUD.byId[it.item_id];
+    if(!ref){missing=true;return}
+    const variant=Math.max(0,Number(it.variant)||0);
+    const base=ref.k+'.'+variant;
+    const sups=(it.supplements||[]).map(s=>s&&CLOUD.supIdx&&CLOUD.supIdx[s.id]).filter(x=>x&&x.j===ref.j).map(x=>x.i).sort((a,b)=>a-b);
+    const key=sups.length?base+'|'+sups.join(','):base;
+    nc[key]=(nc[key]||0)+(Math.max(0,Number(it.qty)||0));
+    if(!na[ref.k])na[ref.k]=key;
+  });
+  if(missing||!Object.keys(nc).length){t.flash='';t.err=U[L].err_ITEM_NOT_FOUND;cloudTrackRender();return}
+  CLOUD.cartBak={cart:Object.assign({},cart),act:Object.assign({},act),F:Object.assign({},F,{loc:F.loc?Object.assign({},F.loc):null})};
+  Object.keys(cart).forEach(k=>delete cart[k]);Object.keys(act).forEach(k=>delete act[k]);
+  Object.keys(nc).forEach(k=>cart[k]=nc[k]);Object.keys(na).forEach(r=>act[r]=na[r]);
+  F.t=d.type==='pickup'?'p':'d';
+  F.a=d.address||'';F.z=d.zone_id||'';F.o=d.notes||'';F.loc=null;F.le='';F.lb=0;
+  if(F.t==='d'&&F.z&&!ZONES.some(z=>z.id===F.z))F.z='';
+  CLOUD.edit={token:t.code,number:d.order_number};
+  CLOUD.view='edit';E='';
+  if(CLOUD.tt){clearInterval(CLOUD.tt);CLOUD.tt=null}
+  rc();
+}
+function cloudEditCancel(){
+  if(CLOUD.busy)return;
+  cloudBakRestore();
+  CLOUD.edit=null;CLOUD.view='track';E='';
+  upd();
+  cloudTrackPoll();
+}
+async function cloudEditSave(){
+  const ed=CLOUD.edit;if(!ed||CLOUD.busy)return;
+  const r=cloudResolve(),u=U[L];
+  if(r.missing.length){E=u.err_ITEM_NOT_FOUND;rc();return}
+  if(!r.items.length){E=u.err_EMPTY;rc();return}
+  if(F.t==='d'&&!F.a.trim()&&!F.loc){E=u.editNoAddr;rc();return}
+  if(F.t==='d'&&!F.z){E=u.err_ZONE;rc();return}
+  const payload={notes:F.o.trim(),items:r.items};
+  if(F.t==='d'){payload.address=F.a.trim();payload.location=F.loc?{lat:F.loc.lat,lng:F.loc.lng}:null;payload.zone_id=F.z}
+  CLOUD.busy=true;E='';rc();
+  try{
+    await cloudApi('/rest/v1/rpc/edit_order',{method:'POST',body:{p_token:ed.token,p:payload}});
+    CLOUD.busy=false;
+    const tok=ed.token;
+    cloudBakRestore();
+    CLOUD.edit=null;
+    const t=CLOUD.track;if(t){t.code=tok;t.data=null;t.err='';t.searched=false;t.flash=''}
+    CLOUD.view='track';
+    cloudTrackPoll();
+    await cloudTrackFetch();
+    if(t&&CLOUD.view==='track'&&!ov.hidden){t.flash=u.editDone;cloudTrackRender()}
+    upd();
+  }catch(e){
+    CLOUD.busy=false;
+    E=cloudErr(e&&e.code);rc();
+  }
 }
 function boot(){
   rw();
@@ -770,6 +903,8 @@ function boot(){
       Object.keys(act).forEach(k=>{if(!cart[act[k]])delete act[k]});
       menuOK=false;
       if(!app.hidden)r();
+      const q=(new URLSearchParams(location.search).get('track')||'').trim();
+      if(/^[0-9a-fA-F]{64}$/.test(q)){E='';wel.hidden=true;app.hidden=false;r();cloudTrackOpen(q.toLowerCase())}
     }).catch(e=>{CLOUD.offline=true;console.warn('Smile Food: online menu unavailable, using the built-in menu.',e)});
     if(document.readyState==='complete')setTimeout(load,0);
     else addEventListener('load',()=>setTimeout(load,0),{once:true});

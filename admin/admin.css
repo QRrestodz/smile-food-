@@ -58,6 +58,7 @@ a{color:var(--cr)}
 .pill.st-delivered{background:var(--okbg);color:var(--ok)}
 .pill.st-rejected{background:var(--badbg);color:var(--bad)}
 .pill.type{background:#f3ead9;color:var(--mu)}
+.pill.edited{background:var(--pendbg);color:var(--pend)}
 .pill.closed{background:var(--badbg);color:var(--bad)}
 .pillo{display:inline-block;padding:1px 8px;border-radius:4px;background:#f6ecd9;color:var(--mu);font-size:11.5px}
 .lnk{color:var(--cr);font-size:12px;text-decoration:underline;background:none;border:0;cursor:pointer;padding:0}
@@ -74,6 +75,8 @@ a{color:var(--cr)}
 .tab:hover{color:var(--cr)}
 .tab.on{background:var(--cr);color:#ffd23f;border-color:var(--ye)}
 .badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--ye);color:#5a0a14;font:700 11px var(--sans)}
+.badge.trash{background:#fff;color:var(--bad)}
+.tab.on .badge.trash{background:var(--bad);color:#fff}
 .badge[hidden]{display:none}
 .tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-inline-start:auto}
 .ico{width:34px;height:34px;border:1px solid var(--ln);border-radius:50%;background:var(--card);cursor:pointer;font-size:15px;line-height:1;display:grid;place-items:center;opacity:.55}
@@ -305,6 +308,14 @@ details.labels .lblwrap{margin-top:8px;max-height:340px;overflow:auto}
   .del-range{flex-direction:row;align-items:baseline;gap:8px}
   .del-range small{flex:1}
 }
+
+/* ---------- trash ---------- */
+.trash-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;border:1px dashed var(--ln);border-radius:6px;background:var(--card)}
+.trash-lead{margin:0;font-size:12.5px;color:var(--mu);flex:1;min-width:220px}
+.trash-btns{display:flex;gap:6px;flex-wrap:wrap}
+.trash-list .ocard{border-inline-start-color:var(--bad)}
+.trash-list .ocard.trashed{background:#fffaf8}
+.trash-list .deltime{color:var(--bad);font-weight:600}
 
 /* ---------- toast ---------- */
 .toasts{position:fixed;inset-inline:0;bottom:18px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:80;pointer-events:none;padding:0 12px}

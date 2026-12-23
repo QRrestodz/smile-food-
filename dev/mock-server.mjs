@@ -44,7 +44,8 @@ function resetDb() {
     delivery_zones: structuredClone(SEED.delivery_zones),
     restaurant_settings: Array.isArray(SEED.restaurant_settings) ? structuredClone(SEED.restaurant_settings) : [structuredClone(SEED.restaurant_settings)],
     orders: [],
-    order_items: []
+    order_items: [],
+    api_rate_limits: []
   };
   sessions = new Map();
   refreshTokens = new Map();
@@ -146,78 +147,79 @@ function rpcIsAdmin(req, res) {
   return send(res, 200, isAdminReq(req));
 }
 
-function orderNumber() {
-  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Algiers', year: '2-digit', month: '2-digit', day: '2-digit' });
-  const parts = {};
-  fmt.formatToParts(new Date()).forEach((p) => { parts[p.type] = p.value; });
-  seq += 1;
-  return 'SF-' + parts.year + parts.month + parts.day + '-' + String(seq).padStart(4, '0');
+function failCode(code) {
+  const e = new Error(code);
+  e.code = code;
+  throw e;
+}
+const pgErrCode = (res, e) => pgError(res, 'P0001', String(e && e.code || 'BAD_REQUEST'));
+
+function newTrackToken() { return crypto.randomBytes(32).toString('hex'); }
+function normUuid(v) {
+  const s = String(v == null ? '' : v).trim().toLowerCase();
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(s) ? s : null;
+}
+// Same best-effort client IP as public.request_ip().
+function requestIp(req) {
+  const xff = String(req.headers['x-forwarded-for'] || '').trim();
+  if (xff) { const last = xff.split(',').pop().trim(); if (last) return last; }
+  const v = String(req.headers['cf-connecting-ip'] || req.headers['x-real-ip'] || '').trim();
+  return v || 'unknown';
+}
+// Same fixed-window buckets as public.rate_limit_hit().
+function rateLimitHit(req, bucket, max, windowSecs) {
+  const now = Date.now();
+  const cutoff = now - windowSecs * 1000;
+  let rec = db.api_rate_limits.find((x) => x.bucket === bucket);
+  if (!rec) { rec = { bucket, window_start: now, count: 0, expires_at: now }; db.api_rate_limits.push(rec); }
+  if (rec.window_start <= cutoff) { rec.window_start = now; rec.count = 0; }
+  rec.count += 1;
+  rec.expires_at = now + windowSecs * 1000;
+  if (rec.count > max) failCode('RATE_LIMITED');
+  if (Math.random() < 0.02) db.api_rate_limits = db.api_rate_limits.filter((x) => x.expires_at > now - 3600 * 1000);
 }
 
-async function rpcPlaceOrder(req, res) {
-  let body = {};
-  try { body = JSON.parse((await readBody(req)) || '{}'); } catch (e) { return pgError(res, 'P0001', 'BAD_REQUEST'); }
-  const p = (body && typeof body === 'object' && body.p && typeof body.p === 'object') ? body.p : body;
-  const fail = (code) => pgError(res, 'P0001', code);
-  const st = db.restaurant_settings[0];
-  if (!st || st.ordering_enabled === false) return fail('ORDERING_CLOSED');
-  if (!p || typeof p !== 'object' || Array.isArray(p)) return fail('BAD_REQUEST');
-  const type = p.type == null ? 'delivery' : String(p.type);
-  if (type !== 'delivery' && type !== 'pickup') return fail('BAD_REQUEST');
-  const name = String(p.name == null ? '' : p.name).trim();
-  if (name.length < 2 || name.length > 80) return fail('NAME');
-  const phone = normPhone(p.phone);
-  if (!/^0[567][0-9]{8}$/.test(phone)) return fail('PHONE');
-  const notes = String(p.notes == null ? '' : p.notes).trim() || null;
-  if (notes && notes.length > 500) return fail('NOTES');
-  let language = String(p.language == null ? 'en' : p.language);
-  if (!['en', 'fr', 'ar'].includes(language)) language = 'en';
-  let address = null, lat = null, lng = null, zone = null, fee = 0;
-  if (type === 'delivery') {
-    address = String(p.address == null ? '' : p.address).trim() || null;
-    if (address && address.length > 300) return fail('ADDRESS');
-    if (p.location && typeof p.location === 'object') {
-      lat = Number(p.location.lat); lng = Number(p.location.lng);
-      if (!isFinite(lat) || lat < -90 || lat > 90) lat = null;
-      if (!isFinite(lng) || lng < -180 || lng > 180) lng = null;
-      if (lat == null || lng == null) { lat = null; lng = null; }
-    }
-    if (!address && lat == null) return fail('ADDRESS');
-    zone = db.delivery_zones.find((z) => z.id === p.zone_id && z.is_active !== false);
-    if (!zone) return fail('ZONE');
-    fee = Number(zone.fee) || 0;
+// 3-day trash purge (same rule as public.purge_trash()).
+function purgeTrash() {
+  const cutoff = Date.now() - 3 * 24 * 3600 * 1000;
+  const gone = new Set(db.orders.filter((o) => o.deleted_at && new Date(o.deleted_at).getTime() < cutoff).map((o) => o.id));
+  if (gone.size) {
+    db.orders = db.orders.filter((o) => !gone.has(o.id));
+    db.order_items = db.order_items.filter((i) => !gone.has(i.order_id));
   }
-  const items = p.items;
-  if (!Array.isArray(items) || !items.length) return fail('EMPTY');
-  if (items.length > 60) return fail('BAD_REQUEST');
-  const now = nowISO();
-  const orderId = crypto.randomUUID();
+  return gone.size;
+}
+
+// Server-side pricing (same rules as public.price_order_items()).
+function priceItems(items) {
+  if (!Array.isArray(items) || !items.length) failCode('EMPTY');
+  if (items.length > 60) failCode('BAD_REQUEST');
   const lines = [];
   let subtotal = 0;
   for (const ln of items) {
-    if (!ln || typeof ln !== 'object') return fail('BAD_REQUEST');
+    if (!ln || typeof ln !== 'object' || Array.isArray(ln)) failCode('BAD_REQUEST');
     const variant = ln.variant == null ? 0 : Number(ln.variant);
     const qty = ln.qty == null ? 0 : Number(ln.qty);
-    if (!Number.isInteger(variant)) return fail('BAD_REQUEST');
-    if (!Number.isInteger(qty) || qty < 1 || qty > 99) return fail('QTY');
+    if (!Number.isInteger(variant)) failCode('BAD_REQUEST');
+    if (!Number.isInteger(qty) || qty < 1 || qty > 99) failCode('QTY');
     const item = db.menu_items.find((i) => i.id === ln.item_id);
     const cat = item && db.categories.find((c) => c.id === item.category_id);
-    if (!item || !cat || cat.is_visible === false || item.is_visible === false) return fail('ITEM_NOT_FOUND');
-    if (item.is_available === false) return fail('ITEM_UNAVAILABLE');
+    if (!item || !cat || cat.is_visible === false || item.is_visible === false) failCode('ITEM_NOT_FOUND');
+    if (item.is_available === false) failCode('ITEM_UNAVAILABLE');
     const prices = Array.isArray(item.prices) ? item.prices : [];
-    if (variant < 0 || variant >= prices.length) return fail('BAD_REQUEST');
+    if (variant < 0 || variant >= prices.length) failCode('BAD_REQUEST');
     const base = Number(prices[variant]);
-    if (!isFinite(base) || base < 0) return fail('BAD_REQUEST');
+    if (!isFinite(base) || base < 0) failCode('BAD_REQUEST');
     let unit = base;
     const supsOut = [];
     const supIds = ln.supplements == null ? [] : ln.supplements;
-    if (!Array.isArray(supIds) || supIds.length > 20) return fail('BAD_REQUEST');
+    if (!Array.isArray(supIds) || supIds.length > 20) failCode('BAD_REQUEST');
     for (const sid of supIds) {
       const s = db.supplements.find((x) => x.id === sid && x.category_id === item.category_id && x.is_available !== false);
-      if (!s) return fail('SUPPLEMENT_NOT_FOUND');
+      if (!s) failCode('SUPPLEMENT_NOT_FOUND');
       const sp = Array.isArray(s.prices) && s.prices.length ? s.prices : [0];
       const spPrice = Number(sp[Math.min(variant, sp.length - 1)]);
-      if (!isFinite(spPrice) || spPrice < 0) return fail('BAD_REQUEST');
+      if (!isFinite(spPrice) || spPrice < 0) failCode('BAD_REQUEST');
       unit += spPrice;
       supsOut.push({ id: s.id, name: s.name, price: spPrice });
     }
@@ -229,37 +231,171 @@ async function rpcPlaceOrder(req, res) {
     }
     const lineTotal = unit * qty;
     subtotal += lineTotal;
-    lines.push({ id: crypto.randomUUID(), order_id: orderId, item_id: item.id, position: lines.length, name: structuredClone(item.name), size_label: label, base_price: base, supplements: supsOut, unit_price: unit, qty, line_total: lineTotal });
+    lines.push({ item_id: item.id, variant, position: lines.length, name: structuredClone(item.name), size_label: label, base_price: base, supplements: supsOut, unit_price: unit, qty, line_total: lineTotal });
   }
-  const total = subtotal + fee;
-  const number = orderNumber();
-  const order = {
-    id: orderId, order_number: number, status: 'pending', type, customer_name: name, customer_phone: phone,
-    address, location_lat: lat, location_lng: lng, zone_id: zone ? zone.id : null, zone_name: zone ? structuredClone(zone.name) : null,
-    delivery_fee: fee, subtotal, total, notes, language, status_note: null, created_at: now, updated_at: now,
-    approved_at: null, preparing_at: null, out_for_delivery_at: null, delivered_at: null, rejected_at: null
-  };
-  db.orders.push(order);
-  lines.forEach((l) => db.order_items.push(l));
-  return send(res, 200, { id: orderId, order_number: number, status: 'pending', subtotal, delivery_fee: fee, total, created_at: now });
+  return { lines, subtotal };
+}
+function replaceOrderLines(orderId, lines) {
+  db.order_items = db.order_items.filter((i) => i.order_id !== orderId);
+  lines.forEach((l) => db.order_items.push({
+    id: crypto.randomUUID(), order_id: orderId, item_id: l.item_id, variant: l.variant, position: l.position,
+    name: l.name, size_label: l.size_label, base_price: l.base_price, supplements: l.supplements,
+    unit_price: l.unit_price, qty: l.qty, line_total: l.line_total
+  }));
+}
+function parseLatLng(p) {
+  let lat = null, lng = null;
+  if (p && p.location && typeof p.location === 'object') {
+    lat = Number(p.location.lat); lng = Number(p.location.lng);
+  }
+  if (lat == null || !isFinite(lat) || lat < -90 || lat > 90) lat = null;
+  if (lng == null || !isFinite(lng) || lng < -180 || lng > 180) lng = null;
+  if (lat == null || lng == null) { lat = null; lng = null; }
+  return { lat, lng };
+}
+
+function orderNumber() {
+  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Algiers', year: '2-digit', month: '2-digit', day: '2-digit' });
+  const parts = {};
+  fmt.formatToParts(new Date()).forEach((p) => { parts[p.type] = p.value; });
+  seq += 1;
+  return 'SF-' + parts.year + parts.month + parts.day + '-' + String(seq).padStart(4, '0');
+}
+
+const placedResult = (o) => ({
+  id: o.id, order_number: o.order_number, status: o.status, subtotal: o.subtotal,
+  delivery_fee: o.delivery_fee, total: o.total, created_at: o.created_at, track_token: o.track_token
+});
+
+async function rpcPlaceOrder(req, res) {
+  try {
+    let body = {};
+    try { body = JSON.parse((await readBody(req)) || '{}'); } catch (e) { failCode('BAD_REQUEST'); }
+    const p = (body && typeof body === 'object' && body.p && typeof body.p === 'object') ? body.p : null;
+    if (!p || typeof p !== 'object' || Array.isArray(p)) failCode('BAD_REQUEST');
+    // honeypot: real customers never fill this hidden field
+    if (String(p.hp == null ? '' : p.hp) !== '') failCode('BAD_REQUEST');
+    // idempotency key
+    const clientRef = normUuid(p.client_ref);
+    const byRef = () => clientRef ? db.orders.find((o) => o.client_ref === clientRef && !o.deleted_at) : null;
+    if (byRef()) return send(res, 200, placedResult(byRef()));
+
+    purgeTrash();
+    rateLimitHit(req, 'order:ip:' + requestIp(req), 12, 600);
+    const st = db.restaurant_settings[0];
+    if (!st || st.ordering_enabled === false) failCode('ORDERING_CLOSED');
+    const type = p.type == null ? 'delivery' : String(p.type);
+    if (type !== 'delivery' && type !== 'pickup') failCode('BAD_REQUEST');
+    const name = String(p.name == null ? '' : p.name).trim();
+    if (name.length < 2 || name.length > 80) failCode('NAME');
+    const phone = normPhone(p.phone);
+    if (!/^0[567][0-9]{8}$/.test(phone)) failCode('PHONE');
+
+    rateLimitHit(req, 'order:phone-burst:' + phone, 1, 20);
+    rateLimitHit(req, 'order:phone:' + phone, 5, 600);
+    const active = db.orders.filter((o) => !o.deleted_at && o.customer_phone === phone && ['pending', 'approved', 'preparing', 'out_for_delivery'].includes(o.status)).length;
+    if (active >= 3) failCode('TOO_MANY_ORDERS');
+    const cutoff = Date.now() - 24 * 3600 * 1000;
+    const rejected = db.orders.filter((o) => !o.deleted_at && o.customer_phone === phone && o.status === 'rejected' && new Date(o.created_at).getTime() > cutoff).length;
+    if (rejected >= 4) failCode('ORDER_BLOCKED');
+
+    const notes = String(p.notes == null ? '' : p.notes).trim() || null;
+    if (notes && notes.length > 500) failCode('NOTES');
+    let language = String(p.language == null ? 'en' : p.language);
+    if (!['en', 'fr', 'ar'].includes(language)) language = 'en';
+    let address = null, lat = null, lng = null, zone = null, fee = 0;
+    if (type === 'delivery') {
+      address = String(p.address == null ? '' : p.address).trim() || null;
+      if (address && address.length > 300) failCode('ADDRESS');
+      ({ lat, lng } = parseLatLng(p));
+      if (!address && lat == null) failCode('ADDRESS');
+      zone = db.delivery_zones.find((z) => z.id === p.zone_id && z.is_active !== false);
+      if (!zone) failCode('ZONE');
+      fee = Number(zone.fee) || 0;
+    }
+    const { lines, subtotal } = priceItems(p.items);
+    const total = subtotal + fee;
+    const now = nowISO();
+    const orderId = crypto.randomUUID();
+    const number = orderNumber();
+    const token = newTrackToken();
+    const order = {
+      id: orderId, order_number: number, status: 'pending', type, customer_name: name, customer_phone: phone,
+      address, location_lat: lat, location_lng: lng, zone_id: zone ? zone.id : null, zone_name: zone ? structuredClone(zone.name) : null,
+      delivery_fee: fee, subtotal, total, notes, language, status_note: null, created_at: now, updated_at: now,
+      approved_at: null, preparing_at: null, out_for_delivery_at: null, delivered_at: null, rejected_at: null,
+      track_token: token, client_ref: clientRef, deleted_at: null, edited_at: null, edit_count: 0
+    };
+    db.orders.push(order);
+    replaceOrderLines(orderId, lines);
+    return send(res, 200, { id: orderId, order_number: number, status: 'pending', subtotal, delivery_fee: fee, total, created_at: now, track_token: token });
+  } catch (e) { if (e && e.code) return pgErrCode(res, e); throw e; }
 }
 
 async function rpcTrackOrder(req, res) {
-  let body = {};
-  try { body = JSON.parse((await readBody(req)) || '{}'); } catch (e) {}
-  const num = String(body.p_number == null ? '' : body.p_number).trim().toUpperCase();
-  const phone = normPhone(body.p_phone);
-  const o = db.orders.find((x) => x.order_number.toUpperCase() === num && x.customer_phone === phone);
-  if (!o) return send(res, 200, null);
-  const items = db.order_items.filter((i) => i.order_id === o.id).sort((a, b) => a.position - b.position).map((i) => ({
-    name: i.name, size_label: i.size_label, supplements: i.supplements, qty: i.qty, unit_price: i.unit_price, line_total: i.line_total
-  }));
-  return send(res, 200, {
-    order_number: o.order_number, status: o.status, type: o.type, customer_name: o.customer_name, address: o.address,
-    zone_name: o.zone_name, delivery_fee: o.delivery_fee, subtotal: o.subtotal, total: o.total, notes: o.notes,
-    status_note: o.status_note, created_at: o.created_at, approved_at: o.approved_at, preparing_at: o.preparing_at,
-    out_for_delivery_at: o.out_for_delivery_at, delivered_at: o.delivered_at, rejected_at: o.rejected_at, items
-  });
+  try {
+    let body = {};
+    try { body = JSON.parse((await readBody(req)) || '{}'); } catch (e) {}
+    rateLimitHit(req, 'track:ip:' + requestIp(req), 40, 60);
+    const token = String(body.p_token == null ? '' : body.p_token).trim().toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(token)) return send(res, 200, null);
+    rateLimitHit(req, 'track:tok:' + token, 30, 60);
+    if (Math.random() < 0.05) purgeTrash();
+    const o = db.orders.find((x) => x.track_token === token && !x.deleted_at);
+    if (!o) return send(res, 200, null);
+    const items = db.order_items.filter((i) => i.order_id === o.id).sort((a, b) => (a.position || 0) - (b.position || 0)).map((i) => ({
+      item_id: i.item_id, variant: i.variant || 0, name: i.name, size_label: i.size_label, supplements: i.supplements,
+      qty: i.qty, unit_price: i.unit_price, line_total: i.line_total
+    }));
+    return send(res, 200, {
+      order_number: o.order_number, status: o.status, type: o.type, customer_name: o.customer_name, address: o.address,
+      zone_id: o.zone_id, zone_name: o.zone_name, delivery_fee: o.delivery_fee, subtotal: o.subtotal, total: o.total, notes: o.notes,
+      status_note: o.status_note, created_at: o.created_at, updated_at: o.updated_at, edited_at: o.edited_at || null, edit_count: o.edit_count || 0,
+      approved_at: o.approved_at, preparing_at: o.preparing_at, out_for_delivery_at: o.out_for_delivery_at,
+      delivered_at: o.delivered_at, rejected_at: o.rejected_at,
+      can_edit: ['pending', 'approved', 'preparing'].includes(o.status), items
+    });
+  } catch (e) { if (e && e.code) return pgErrCode(res, e); throw e; }
+}
+
+async function rpcEditOrder(req, res) {
+  try {
+    let body = {};
+    try { body = JSON.parse((await readBody(req)) || '{}'); } catch (e) { failCode('BAD_REQUEST'); }
+    rateLimitHit(req, 'edit:ip:' + requestIp(req), 20, 600);
+    const p = body.p;
+    if (!p || typeof p !== 'object' || Array.isArray(p)) failCode('BAD_REQUEST');
+    const token = String(body.p_token == null ? '' : body.p_token).trim().toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(token)) failCode('NOT_FOUND');
+    rateLimitHit(req, 'edit:tok:' + token, 15, 600);
+    const o = db.orders.find((x) => x.track_token === token && !x.deleted_at);
+    if (!o) failCode('NOT_FOUND');
+    if (!['pending', 'approved', 'preparing'].includes(o.status)) failCode('NOT_EDITABLE');
+    const notes = String(p.notes == null ? '' : p.notes).trim() || null;
+    if (notes && notes.length > 500) failCode('NOTES');
+    let address = null, lat = null, lng = null, zone = null, fee = 0;
+    if (o.type === 'delivery') {
+      address = String(p.address == null ? '' : p.address).trim() || null;
+      if (address && address.length > 300) failCode('ADDRESS');
+      ({ lat, lng } = parseLatLng(p));
+      if (address == null) address = o.address;
+      if (lat == null) { lat = o.location_lat; lng = o.location_lng; }
+      if (address == null && lat == null) failCode('ADDRESS');
+      const zid = String(p.zone_id == null ? '' : p.zone_id) || o.zone_id;
+      zone = db.delivery_zones.find((z) => z.id === zid && z.is_active !== false);
+      if (!zone) failCode('ZONE');
+      fee = Number(zone.fee) || 0;
+    }
+    const { lines, subtotal } = priceItems(p.items);
+    const total = subtotal + fee;
+    const now = nowISO();
+    Object.assign(o, {
+      address, location_lat: lat, location_lng: lng, zone_id: zone ? zone.id : null, zone_name: zone ? structuredClone(zone.name) : null,
+      delivery_fee: fee, subtotal, total, notes, edited_at: now, edit_count: (o.edit_count || 0) + 1, updated_at: now
+    });
+    replaceOrderLines(o.id, lines);
+    return send(res, 200, { order_number: o.order_number, status: o.status, subtotal: o.subtotal, delivery_fee: o.delivery_fee, total: o.total, notes: o.notes, edited_at: o.edited_at, edit_count: o.edit_count, can_edit: true });
+  } catch (e) { if (e && e.code) return pgErrCode(res, e); throw e; }
 }
 
 async function rpcUpdateOrderStatus(req, res) {
@@ -285,6 +421,7 @@ async function rpcDeleteOrders(req, res) {
   if (!isAdminReq(req)) return pgError(res, 'P0001', 'FORBIDDEN', 400);
   let body = {};
   try { body = JSON.parse((await readBody(req)) || '{}'); } catch (e) { return pgError(res, 'P0001', 'BAD_REQUEST', 400); }
+  purgeTrash();
   const active = (o) => ['pending', 'approved', 'preparing', 'out_for_delivery'].includes(o.status);
   let match;
   if (Array.isArray(body.p_ids)) {
@@ -299,14 +436,57 @@ async function rpcDeleteOrders(req, res) {
   } else {
     return pgError(res, 'P0001', 'BAD_REQUEST', 400);
   }
-  const targets = db.orders.filter(match);
+  const targets = db.orders.filter((o) => !o.deleted_at && match(o));
   if (body.p_preview === true) {
     return send(res, 200, { count: targets.length, active: targets.filter(active).length });
   }
-  const ids = new Set(targets.map((o) => o.id));
-  db.orders = db.orders.filter((o) => !ids.has(o.id));
-  db.order_items = db.order_items.filter((i) => !ids.has(i.order_id));
-  return send(res, 200, { deleted: ids.size });
+  const now = nowISO();
+  targets.forEach((o) => { o.deleted_at = now; o.updated_at = now; });
+  return send(res, 200, { deleted: targets.length });
+}
+
+async function rpcTrashList(req, res) {
+  if (!isAdminReq(req)) return pgError(res, 'P0001', 'FORBIDDEN', 400);
+  purgeTrash();
+  const orders = db.orders.filter((o) => o.deleted_at)
+    .sort((a, b) => String(b.deleted_at).localeCompare(String(a.deleted_at)))
+    .map((o) => Object.assign({}, o, {
+      order_items: db.order_items.filter((i) => i.order_id === o.id).sort((x, y) => (x.position || 0) - (y.position || 0))
+    }));
+  return send(res, 200, { orders, retention_days: 3 });
+}
+
+async function rpcTrashRestore(req, res) {
+  if (!isAdminReq(req)) return pgError(res, 'P0001', 'FORBIDDEN', 400);
+  let body = {};
+  try { body = JSON.parse((await readBody(req)) || '{}'); } catch (e) {}
+  const ids = new Set(Array.isArray(body.p_ids) ? body.p_ids.map(String) : []);
+  purgeTrash();
+  const now = nowISO();
+  let n = 0;
+  db.orders.forEach((o) => { if (o.deleted_at && ids.has(o.id)) { o.deleted_at = null; o.updated_at = now; o.client_ref = null; n += 1; } });
+  return send(res, 200, { restored: n });
+}
+
+async function rpcTrashDelete(req, res) {
+  if (!isAdminReq(req)) return pgError(res, 'P0001', 'FORBIDDEN', 400);
+  let body = {};
+  try { body = JSON.parse((await readBody(req)) || '{}'); } catch (e) {}
+  const ids = new Set(Array.isArray(body.p_ids) ? body.p_ids.map(String) : []);
+  purgeTrash();
+  const gone = new Set(db.orders.filter((o) => o.deleted_at && ids.has(o.id)).map((o) => o.id));
+  db.orders = db.orders.filter((o) => !gone.has(o.id));
+  db.order_items = db.order_items.filter((i) => !gone.has(i.order_id));
+  return send(res, 200, { deleted: gone.size });
+}
+
+async function rpcTrashEmpty(req, res) {
+  if (!isAdminReq(req)) return pgError(res, 'P0001', 'FORBIDDEN', 400);
+  purgeTrash();
+  const gone = new Set(db.orders.filter((o) => o.deleted_at).map((o) => o.id));
+  db.orders = db.orders.filter((o) => !gone.has(o.id));
+  db.order_items = db.order_items.filter((i) => !gone.has(i.order_id));
+  return send(res, 200, { deleted: gone.size });
 }
 
 /* ---------------- REST tables ---------------- */
@@ -326,7 +506,8 @@ function visibleRows(table, admin) {
 function matchesFilters(row, params) {
   for (const [k, v] of params.entries()) {
     if (['select', 'order', 'limit', 'offset', 'columns'].includes(k)) continue;
-    if (v.startsWith('eq.')) { if (String(row[k] == null ? '' : row[k]) !== v.slice(3)) return false; }
+    if (v === 'is.null') { if (row[k] != null) return false; }
+    else if (v.startsWith('eq.')) { if (String(row[k] == null ? '' : row[k]) !== v.slice(3)) return false; }
     else if (v.startsWith('neq.')) { if (String(row[k] == null ? '' : row[k]) === v.slice(4)) return false; }
   }
   return true;
@@ -372,6 +553,11 @@ async function handleRest(req, res, url) {
     if (fn === 'track_order') return rpcTrackOrder(req, res);
     if (fn === 'update_order_status') return rpcUpdateOrderStatus(req, res);
     if (fn === 'delete_orders') return rpcDeleteOrders(req, res);
+    if (fn === 'edit_order') return rpcEditOrder(req, res);
+    if (fn === 'trash_list') return rpcTrashList(req, res);
+    if (fn === 'trash_restore') return rpcTrashRestore(req, res);
+    if (fn === 'trash_delete') return rpcTrashDelete(req, res);
+    if (fn === 'trash_empty') return rpcTrashEmpty(req, res);
     return pgError(res, 'PGRST202', 'Could not find the function ' + fn, 404);
   }
   const table = parts[2];
@@ -468,8 +654,18 @@ function serveStatic(req, res, url) {
   const file = path.normalize(path.join(ROOT, rel));
   if (!file.startsWith(ROOT + path.sep) && file !== ROOT) return send(res, 403, 'Forbidden');
   // do not serve the dev folder or sql files as static content (not needed by the site)
-  fs.readFile(file, (err, buf) => {
+  fs.readFile(file, (err, fileBuf) => {
     if (err) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain; charset=utf-8' });
+    let buf = fileBuf;
+    // index.html inlines its Supabase config (for first paint on the live site);
+    // in mock/static-only mode swap it for this server's config just like /config.js.
+    if (file === path.join(ROOT, 'index.html')) {
+      const cfg = STATIC_ONLY
+        ? { SUPABASE_URL: '', SUPABASE_ANON_KEY: '' }
+        : { SUPABASE_URL: 'http://' + (req.headers.host || ('localhost:' + PORT)), SUPABASE_ANON_KEY: ANON_KEY };
+      const html = buf.toString('utf8').replace(/window\.SMILEFOOD_CONFIG\s*=\s*\{[^;]*\};/, 'window.SMILEFOOD_CONFIG=' + JSON.stringify(cfg) + ';');
+      buf = Buffer.from(html, 'utf8');
+    }
     const ext = path.extname(file).toLowerCase();
     send(res, 200, buf, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' });
   });
@@ -482,7 +678,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204, '');
   try {
     if (url.pathname === '/__mock/reset' && req.method === 'POST') { resetDb(); return send(res, 200, { ok: true }); }
-    if (url.pathname === '/__mock/state' && req.method === 'GET') return send(res, 200, { orders: db.orders.length, items: db.menu_items.length, sessions: sessions.size });
+    if (url.pathname === '/__mock/state' && req.method === 'GET') return send(res, 200, { orders: db.orders.filter((o) => !o.deleted_at).length, trashed: db.orders.filter((o) => o.deleted_at).length, items: db.menu_items.length, sessions: sessions.size });
     if (url.pathname.startsWith('/auth/v1/')) return await handleAuth(req, res, url);
     if (url.pathname.startsWith('/rest/v1/')) return await handleRest(req, res, url);
     return serveStatic(req, res, url);
