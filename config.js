@@ -12,6 +12,11 @@
  * This file is public (every visitor downloads it). The anon key is
  * designed to be public — your data is protected by database rules.
  * NEVER put the "service_role" / "secret" key in this file.
+ *
+ * NOTE: the public site (index.html) has these two values inlined to save
+ * a blocking request on first load. If you ever change URL / key here,
+ * update the matching inline SMILEFOOD_CONFIG in index.html as well.
+ * The admin page (admin/index.html) still loads this file.
  * ===================================================================== */
 window.SMILEFOOD_CONFIG = {
   SUPABASE_URL: "https://wktiaiowiwoiuyejqwgq.supabase.co",
