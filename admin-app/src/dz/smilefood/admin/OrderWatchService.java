@@ -10,6 +10,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
+import android.media.AudioAttributes;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -30,12 +32,12 @@ import java.util.Set;
 /**
  * Background new-order watcher (v2 — HTTP polling, no WebSocket / Realtime).
  *
- * Every 5 seconds it calls the Supabase RPC public.watch_orders(p_since) over plain HTTPS
- * and compares the returned orders with a cursor + list of already-seen order numbers stored
- * on the phone. The cursor is the SERVER clock (returned as now_ms), so a wrong phone clock
- * never breaks detection. Any new order triggers:
- *   - a high-priority notification ("New order #SF-…", total, Delivery/Pickup)
- *   - the phone's alarm ringtone + a long vibration (AlertPlayer)
+ * Every 3 seconds it calls the Supabase RPC public.watch_orders(p_since) over HTTPS
+ * (keep-alive connection reuse) and compares the returned orders with a cursor + list of
+ * already-seen order numbers stored on the phone. The cursor is the SERVER clock (returned
+ * as now_ms), so a wrong phone clock never breaks detection. Any new order posts a
+ * high-priority notification on the "New orders" channel, which plays the phone's default
+ * notification sound and vibrates (no alarm ringtone).
  *
  * Because the cursor and seen list are persisted, orders placed while the phone was off or
  * the service was stopped are caught up as soon as the service runs again (last 24 h, max 30).
@@ -54,10 +56,11 @@ public class OrderWatchService extends Service {
     private static final String KEY_ERR = "watch_err";            // last error text
 
     private static final String CH_SERVICE = "sf_watch_v2";
-    private static final String CH_ORDERS = "sf_orders_v3";
+    private static final String CH_ORDERS = "sf_orders_v4";
     private static final int ID_SERVICE = 7001;
     private static final int ID_TEST = 7999;
-    private static final long POLL_MS = 5000L;
+    private static final long POLL_MS = 3000L;
+    private static final long[] VIBRATE = new long[]{0, 700, 250, 700, 250, 900};
     private static final int MAX_SEEN = 150;
 
     private volatile boolean running;
@@ -97,7 +100,7 @@ public class OrderWatchService extends Service {
             if (nm == null) return;
 
             // Remove channels from older versions so their stale sound/vibration settings do not linger.
-            for (String old : new String[]{"sf_watch", "sf_orders", "sf_orders_v2"}) {
+            for (String old : new String[]{"sf_watch", "sf_orders", "sf_orders_v2", "sf_orders_v3"}) {
                 try { nm.deleteNotificationChannel(old); } catch (Exception ignore) {
                 }
             }
@@ -110,13 +113,18 @@ public class OrderWatchService extends Service {
             svc.enableVibration(false);
             nm.createNotificationChannel(svc);
 
-            // Silent channel: AlertPlayer plays the alarm ringtone + vibration directly, so the
-            // system notification must not add a second chime or vibrate on top of it.
+            // New orders: the phone's normal notification sound + vibration (high priority pop-up).
+            Uri sound = Settings.System.DEFAULT_NOTIFICATION_URI;
+            AudioAttributes attrs = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build();
             NotificationChannel ord = new NotificationChannel(CH_ORDERS, "New orders",
                     NotificationManager.IMPORTANCE_HIGH);
-            ord.setDescription("New order alerts: alarm sound, vibration and pop-up.");
-            ord.setSound(null, null);
-            ord.enableVibration(false);
+            ord.setDescription("New order alerts: notification sound, vibration and pop-up.");
+            if (sound != null) ord.setSound(sound, attrs);
+            ord.enableVibration(true);
+            ord.setVibrationPattern(VIBRATE);
             ord.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             ord.setShowBadge(true);
             nm.createNotificationChannel(ord);
@@ -185,7 +193,6 @@ public class OrderWatchService extends Service {
     @Override
     public void onDestroy() {
         running = false;
-        AlertPlayer.stop();
         if (handler != null) handler.removeCallbacksAndMessages(null);
         if (thread != null) {
             try { thread.quitSafely(); } catch (Exception ignore) {
@@ -206,6 +213,7 @@ public class OrderWatchService extends Service {
         @Override
         public void run() {
             if (!running) return;
+            long started = System.currentTimeMillis();
             try {
                 pollOnce();
                 onPollState(true, null);
@@ -213,8 +221,11 @@ public class OrderWatchService extends Service {
                 Log.w(TAG, "poll: " + e);
                 onPollState(false, String.valueOf(e.getMessage()));
             }
+            // Fixed cadence: subtract the request time so polls start every POLL_MS, not every POLL_MS + request.
+            long elapsed = System.currentTimeMillis() - started;
+            long delay = Math.max(250L, POLL_MS - elapsed);
             if (running && handler != null) {
-                handler.postDelayed(this, POLL_MS);
+                handler.postDelayed(this, delay);
             }
         }
     };
@@ -272,7 +283,6 @@ public class OrderWatchService extends Service {
 
         if (!fresh.isEmpty()) {
             for (WatchApi.Order o : fresh) notifyOrder(o);
-            AlertPlayer.alert(this);
         }
     }
 
@@ -338,11 +348,11 @@ public class OrderWatchService extends Service {
                     .setShowWhen(true)
                     .setWhen(System.currentTimeMillis());
             if (Build.VERSION.SDK_INT < 26) {
-                // Old Android: the channel does not exist, keep the notification silent too —
-                // AlertPlayer already rings and vibrates.
+                // Android 7: no notification channels — set the normal notification sound + vibration.
+                Uri sound = Settings.System.DEFAULT_NOTIFICATION_URI;
                 b.setPriority(Notification.PRIORITY_HIGH);
-                b.setSound(null);
-                b.setVibrate(null);
+                if (sound != null) b.setSound(sound);
+                b.setVibrate(VIBRATE);
             }
             nm.notify(id, b.build());
         } catch (Exception e) {
@@ -350,22 +360,16 @@ public class OrderWatchService extends Service {
         }
     }
 
-    /** Posts a test alert on the real "New orders" channel + rings/vibrates. */
+    /** Posts a test alert on the real "New orders" channel (normal notification sound + vibration). */
     public static void postTestAlert(Context ctx) {
         try {
             if (!hasNotificationPermission(ctx)) return;
             createChannels(ctx);
             showOrderNotification(ctx, "Order alerts are working",
-                    "This is how a new order will ring and vibrate.", ID_TEST);
-            AlertPlayer.alert(ctx);
+                    "This is how a new order notification will sound and vibrate.", ID_TEST);
         } catch (Exception e) {
             Log.w(TAG, "test alert: " + e);
         }
-    }
-
-    /** Called when the app is opened / brought to front: stops any ringing alert. */
-    public static void stopAlertSound() {
-        AlertPlayer.stop();
     }
 
     private static Notification buildServiceNotification(Context ctx, boolean ok, String err) {

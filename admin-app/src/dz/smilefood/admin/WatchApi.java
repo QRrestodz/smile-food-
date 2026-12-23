@@ -63,8 +63,8 @@ final class WatchApi {
         try {
             URL url = new URL(SUPABASE_URL + "/rest/v1/rpc/watch_orders");
             c = (HttpURLConnection) url.openConnection();
-            c.setConnectTimeout(10000);
-            c.setReadTimeout(15000);
+            c.setConnectTimeout(6000);
+            c.setReadTimeout(10000);
             c.setRequestMethod("POST");
             c.setDoOutput(true);
             c.setUseCaches(false);
@@ -72,7 +72,8 @@ final class WatchApi {
             c.setRequestProperty("Authorization", "Bearer " + SUPABASE_KEY);
             c.setRequestProperty("Content-Type", "application/json");
             c.setRequestProperty("Accept", "application/json");
-            c.setRequestProperty("Connection", "close");
+            // No "Connection: close" -> HttpURLConnection reuses the TLS connection (keep-alive),
+            // so every 3-second check skips the TLS handshake and arrives faster.
 
             String body = sinceMs == null
                     ? "{}"

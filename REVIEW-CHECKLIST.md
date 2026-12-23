@@ -102,23 +102,27 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 - [ ] Tapping the file offers to install it (after allowing “Install unknown apps” once).
 - [ ] App icon = chef-hat emblem on cream; opens straight to the admin login (no address bar).
 - [ ] Log in → dashboard loads; orders arrive and the chime plays.
-- [ ] (New version 2.0.0) Re-download the APK and install it over the old app, open it once,
+- [ ] (New version 2.0.1) Re-download the APK and install it over the old app, open it once,
       and tap **Allow** for notifications → toast “Order alerts are on…”; a permanent
       “Order alerts are on — watching for new orders” notification appears in the status bar.
       If notifications were denied earlier, a dialog offers **Open settings**.
 - [ ] A *“Keep order alerts running”* dialog appears → **Allow background** → allow the system
       prompt (on Xiaomi/Huawei/Oppo/Vivo also tap **Autostart** and enable Smile Food Admin) →
-      toast “Background alerts enabled…” and a test alert rings/vibrates.
-- [ ] Right after opening v2.0.0 a one-time **“Order alerts are working”** test alert rings the
-      alarm sound for ~12 s and vibrates strongly (even with the ringer on silent). To re-test
-      anytime: expand the ongoing notification → **Test sound**, or tap **Test alert** in the
-      dashboard header.
+      toast “Background alerts enabled…” and a test alert plays the notification sound.
+- [ ] Right after opening v2.0.1 a one-time **“Order alerts are working”** test alert plays the
+      phone's normal notification sound and vibrates. To re-test anytime: expand the ongoing
+      notification → **Test sound**, or tap **Test alert** in the dashboard header.
 - [ ] Supabase → SQL Editor → run `supabase/order-push.sql` once (creates the `watch_orders`
       function and removes the old Realtime trigger). The permanent notification must NOT say
       “Order alerts need setup…”.
 - [ ] Background alert test: with the admin app **swiped away from recent apps** (closed), place a
-      test order from the customer site → within ~5 seconds the phone rings/vibrates and shows
-      “New order #SF-…” with the total and Delivery/Pickup; tapping it opens the admin app.
+      test order from the customer site → within ~3 seconds the phone plays the notification
+      sound, vibrates and shows “New order #SF-…” with the total and Delivery/Pickup; tapping it
+      opens the admin app.
+- [ ] Orders list: default order is newest on top, oldest at the bottom. Sort by “Oldest first”
+      reverses it; “By region” groups orders by delivery zone (newest first inside each zone,
+      pickup last). Type chips filter All / Delivery / Pickup and combine with Active / Pending /
+      History / All and the search box; the choices are remembered after reload.
 - [ ] Reboot the phone (without opening the app) → place a test order → the notification still
       arrives (BootReceiver restarts the watcher).
 - [ ] Print on an order → Android print dialog opens (printer or Save as PDF).

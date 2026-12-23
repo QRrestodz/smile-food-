@@ -14,6 +14,8 @@ const SK = 'smilefood-admin-session-v1';
 const LK = 'smilefood-admin-lang';
 const SDK = 'smilefood-admin-sound';
 const TK = 'smilefood-admin-tab';
+const OSK = 'smilefood-admin-order-sort';
+const OTK = 'smilefood-admin-order-type';
 
 function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
 function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -35,6 +37,8 @@ const S = {
   dash: false,
   tab: (function () { const v = load(TK); return (v === 'orders' || v === 'menu' || v === 'settings') ? v : 'orders'; })(),
   filter: 'active', search: '',
+  sort: (function () { const v = load(OSK); return (v === 'old' || v === 'region') ? v : 'new'; })(),
+  otype: (function () { const v = load(OTK); return (v === 'delivery' || v === 'pickup') ? v : 'all'; })(),
   orders: [], ordersLoaded: false, ordersErr: '', ordersSig: '', pendingCount: 0,
   seen: {}, freshIds: {}, busyOrder: null,
   menu: { cats: [], groups: [], items: [], sups: [], labels: [], loaded: false },
@@ -508,11 +512,22 @@ function statsHTML() {
 }
 function ordersViewHTML() {
   const chips = [['active', 'fActive'], ['pending', 'fPending'], ['history', 'fHistory'], ['all', 'fAll']];
+  const tchips = [['all', 'typeAll'], ['delivery', 'type_delivery'], ['pickup', 'type_pickup']];
+  const sorts = [['new', 'sortNewest'], ['old', 'sortOldest'], ['region', 'sortRegion']];
   return '<div class="stats" id="ostats">' + (S.ordersLoaded ? statsHTML() : '') + '</div>' +
     '<div class="filters">' +
-      '<div class="chips" role="group">' + chips.map(function (c) {
-        return '<button type="button" class="chip' + (S.filter === c[0] ? ' on' : '') + '" onclick="setFilter(\'' + c[0] + '\')">' + esc(t(c[1])) + '</button>';
+      '<div class="chips" id="fchips" role="group">' + chips.map(function (c) {
+        return '<button type="button" class="chip' + (S.filter === c[0] ? ' on' : '') + '" data-f="' + c[0] + '" onclick="setFilter(\'' + c[0] + '\')">' + esc(t(c[1])) + '</button>';
       }).join('') + '</div>' +
+      '<div class="chips" id="tchips" role="group">' + tchips.map(function (c) {
+        return '<button type="button" class="chip' + (S.otype === c[0] ? ' on' : '') + '" data-t="' + c[0] + '" onclick="setOType(\'' + c[0] + '\')">' + esc(t(c[1])) + '</button>';
+      }).join('') + '</div>' +
+      '<label class="sortbox"><span>' + esc(t('sortBy')) + '</span>' +
+        '<select class="inp sortsel" id="osort" aria-label="' + esc(t('sortBy')) + '" onchange="setSort(this.value)">' +
+          sorts.map(function (c) {
+            return '<option value="' + c[0] + '"' + (S.sort === c[0] ? ' selected' : '') + '>' + esc(t(c[1])) + '</option>';
+          }).join('') +
+        '</select></label>' +
       '<input class="inp" id="osearch" type="search" placeholder="' + esc(t('searchPh')) + '" aria-label="' + esc(t('searchPh')) + '" value="' + esc(S.search) + '" oninput="S.search=this.value;renderOrdersList()">' +
       '<button type="button" class="btn sm" onclick="manualRefresh()">' + esc(t('refresh')) + '</button>' +
     '</div>' +
@@ -520,9 +535,22 @@ function ordersViewHTML() {
 }
 function setFilter(f) {
   S.filter = f;
-  const chips = document.querySelectorAll('.chips .chip');
-  const order = ['active', 'pending', 'history', 'all'];
-  for (let i = 0; i < chips.length; i++) chips[i].classList.toggle('on', order[i] === f);
+  const chips = document.querySelectorAll('#fchips .chip');
+  for (let i = 0; i < chips.length; i++) chips[i].classList.toggle('on', chips[i].getAttribute('data-f') === f);
+  renderOrdersList();
+}
+function setOType(v) {
+  if (v !== 'delivery' && v !== 'pickup') v = 'all';
+  S.otype = v;
+  store(OTK, v);
+  const chips = document.querySelectorAll('#tchips .chip');
+  for (let i = 0; i < chips.length; i++) chips[i].classList.toggle('on', chips[i].getAttribute('data-t') === v);
+  renderOrdersList();
+}
+function setSort(v) {
+  if (v !== 'old' && v !== 'region') v = 'new';
+  S.sort = v;
+  store(OSK, v);
   renderOrdersList();
 }
 function manualRefresh() {
@@ -549,14 +577,32 @@ function ordersListHTML() {
     if (f === 'active' && !(o.status === 'pending' || o.status === 'approved' || o.status === 'preparing' || o.status === 'out_for_delivery')) return false;
     if (f === 'pending' && o.status !== 'pending') return false;
     if (f === 'history' && !(o.status === 'delivered' || o.status === 'rejected')) return false;
+    if (S.otype !== 'all' && o.type !== S.otype) return false;
     if (q) {
       const hay = (o.order_number + ' ' + o.customer_name + ' ' + (o.customer_phone || '') + ' ' + (o.address || '')).toLowerCase();
       if (hay.indexOf(q) === -1) return false;
     }
     return true;
   });
-  if (S.filter === 'active' || S.filter === 'pending') list = list.slice().sort(function (a, b) { return new Date(a.created_at) - new Date(b.created_at); });
-  else list = list.slice().sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); });
+  const ts = function (o) { const v = new Date(o.created_at).getTime(); return isNaN(v) ? 0 : v; };
+  list = list.slice();
+  if (S.sort === 'old') {
+    list.sort(function (a, b) { return ts(a) - ts(b); });
+  } else if (S.sort === 'region') {
+    // Group by delivery zone (pickup / no zone goes last); newest first inside each region.
+    const zone = function (o) { return o.type === 'delivery' ? tx(o.zone_name || '') : ''; };
+    list.sort(function (a, b) {
+      const za = zone(a).trim(), zb = zone(b).trim();
+      if (!za && zb) return 1;
+      if (za && !zb) return -1;
+      const c = za.localeCompare(zb, L === 'ar' ? 'ar' : undefined);
+      if (c !== 0) return c;
+      return ts(b) - ts(a);
+    });
+  } else {
+    // Default: newest orders on top, oldest at the bottom.
+    list.sort(function (a, b) { return ts(b) - ts(a); });
+  }
   if (!list.length) return '<div class="empty">' + esc(t('emptyOrders')) + '</div>';
   return list.map(orderCardHTML).join('');
 }

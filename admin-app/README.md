@@ -19,7 +19,7 @@ What the app adds on top of opening the site in a browser:
 - works with the phone's back button
 - new-order chime is allowed to play without tapping first
 
-## Background new-order alerts (v2.0.0 — rebuilt)
+## Background new-order alerts (v2.0.1 - rebuilt)
 
 The old WebSocket/Realtime listener was replaced by a much simpler, sturdier **HTTPS polling**
 system:
@@ -29,11 +29,11 @@ system:
   type, currency and creation time (no customer details; last 24 h, max 30 rows). The old
   Realtime broadcast trigger is removed by the same SQL file.
 - **Phone side:** a foreground service (`OrderWatchService`) calls that function every
-  **5 seconds** over plain HTTPS (`WatchApi`) with a partial wake lock, compares the result
-  with a cursor + list of already-seen order numbers stored on the phone, and for every new
-  order posts a high-priority notification and rings/vibrates via `AlertPlayer` (the phone's
-  alarm sound for 12 s on the alarm stream + a long vibration pattern, even when the ringer
-  is silent). The cursor uses the **server clock**, so a wrong phone clock cannot break it.
+  **3 seconds** over HTTPS (`WatchApi`, keep-alive connection reuse) with a partial wake
+  lock. It compares the result with a cursor + list of already-seen order numbers stored on
+  the phone, and for every new order posts a high-priority notification on the "New orders"
+  channel, which plays the phone's **normal notification sound and vibration** (no alarm
+  ringtone). The cursor uses the **server clock**, so a wrong phone clock cannot break it.
   If the phone was offline or the service was stopped, missed orders from the last 24 h are
   caught up as soon as it runs again.
 - The service shows a quiet permanent **“Order alerts are on — watching for new orders”**
@@ -48,7 +48,7 @@ Re-running is safe.
 
 **On the phone:**
 
-1. Install v2.0.0 over the old app (same signing key → data kept), open it once.
+1. Install v2.0.1 over the old app (same signing key → data kept), open it once.
 2. On Android 13+ tap **Allow** when asked about notifications. If notifications were denied
    earlier, a dialog offers *Open settings*.
 3. If asked, tap **Allow background** for the system “run in the background” prompt, and on
@@ -58,11 +58,11 @@ Re-running is safe.
    expand the ongoing **“Order alerts are on”** notification → **Test sound**, or tap
    **Test alert** in the dashboard header (Android app only).
 5. For a test with the app closed: swipe the admin app away from recent apps, place an order
-   from the customer site, and the phone should ring/vibrate within ~5 seconds.
+   from the customer site, and the phone should notify within ~3 seconds.
 
 Android cannot wake an app that was **force-stopped** from Settings → Force stop; avoid Force
-stop, and opening the app once re-arms everything. If sound is silent, check that alarm volume
-is not zero and that Do Not Disturb is not blocking alarms.
+stop, and opening the app once re-arms everything. If sound is silent, check the phone's
+notification volume and that Do Not Disturb is not blocking notifications.
 
 > Inside the Android app the dashboard suppresses its own WebAudio chime and browser
 > notification, so there is no double sound — the native service is the single alert source.
@@ -97,9 +97,8 @@ admin-app/
 ├── AndroidManifest.xml
 ├── src/dz/smilefood/admin/
 │   ├── MainActivity.java        WebView wrapper (print, external links, offline page, permission prompt)
-│   ├── OrderWatchService.java   foreground service: polls the order feed every 5 s + notifications
+│   ├── OrderWatchService.java   foreground service: polls the order feed every 3 s + notifications
 │   ├── WatchApi.java            HTTPS call to the Supabase RPC public.watch_orders (plain HttpClient)
-│   ├── AlertPlayer.java         alarm ringtone (12 s) + long vibration for new orders / test alert
 │   ├── BootReceiver.java        restarts the watcher after reboot / app update + 15-min watchdog
 │   └── TestAlertReceiver.java   "Test sound" action on the ongoing notification
 ├── res/mipmap-*/ic_launcher.png launcher icons
