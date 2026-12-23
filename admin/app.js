@@ -45,7 +45,8 @@ const S = {
   selCat: null, labelsOpen: false,
   settings: null, zones: [],
   sound: load(SDK) !== '0',
-  loginErr: ''
+  loginErr: '',
+  del: null, delBusy: false
 };
 
 /* ---------------- helpers ---------------- */
@@ -263,6 +264,10 @@ function openModal(title, body, footer) {
   if (f) setTimeout(function () { try { f.focus(); } catch (e) {} }, 30);
 }
 function closeModal() {
+  holdEnd();
+  S.del = null;
+  S.delBusy = false;
+  delPreviewSeq++;
   const o = $('ovl');
   if (!o) return;
   o.hidden = true; o.innerHTML = '';
@@ -367,6 +372,7 @@ function enterDash() {
   S.seen = {}; S.freshIds = {}; S.pendingCount = 0; S.busyOrder = null;
   S.menu = { cats: [], groups: [], items: [], sups: [], labels: [], loaded: false };
   S.selCat = null; S.settings = null; S.zones = []; S.loginErr = '';
+  S.del = null; S.delBusy = false;
   applyChrome();
   loadSettings(true);
   loadOrders();
@@ -530,6 +536,7 @@ function ordersViewHTML() {
         '</select></label>' +
       '<input class="inp" id="osearch" type="search" placeholder="' + esc(t('searchPh')) + '" aria-label="' + esc(t('searchPh')) + '" value="' + esc(S.search) + '" oninput="S.search=this.value;renderOrdersList()">' +
       '<button type="button" class="btn sm" onclick="manualRefresh()">' + esc(t('refresh')) + '</button>' +
+      '<button type="button" class="btn sm danger" onclick="openDeletePanel()">' + esc(t('delHistory')) + '</button>' +
     '</div>' +
     '<div id="olist" class="orders">' + ordersListHTML() + '</div>';
 }
@@ -722,6 +729,347 @@ function setOrderStatus(id, status, note) {
   });
 }
 
+/* ---------------- delete orders / history ---------------- */
+const DEL_ACTIVE = { pending: 1, approved: 1, preparing: 1, out_for_delivery: 1 };
+const HOLD_MS = 3000;
+let delPreviewSeq = 0;
+let hold = null;
+
+function delIsActive(o) { return !!(o && DEL_ACTIVE[o.status]); }
+function delRangeSince(r) {
+  if (r === 'today') {
+    const n = new Date();
+    return new Date(n.getFullYear(), n.getMonth(), n.getDate()).toISOString();
+  }
+  if (r === 'week') return new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
+  return null;
+}
+function delErrText(e) {
+  if (e && (e.code === 'PGRST202' || /could not find the function/i.test(String(e.message || '')))) return t('delNeedSql');
+  if (e && e.code === 'NETWORK') return t('netErr');
+  return t('delErr');
+}
+function openDeletePanel() {
+  if (!session) return;
+  S.delBusy = false;
+  delPreviewSeq++;
+  S.del = { range: null, ids: {}, preview: null, previewLoading: false, previewErr: '', target: null };
+  const rows = (S.orders || []).slice().sort(function (a, b) {
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+  });
+  const ranges = [
+    ['today', 'delRangeToday', 'delRangeTodaySub'],
+    ['week', 'delRangeWeek', 'delRangeWeekSub'],
+    ['all', 'delRangeAll', 'delRangeAllSub']
+  ];
+  const listHTML = rows.length
+    ? rows.map(function (o) {
+        return '<label class="del-row"><input type="checkbox" data-oid="' + esc(o.id) + '" onchange="delToggleOrder(this)">' +
+          '<span class="del-row-main"><b class="del-no" dir="ltr">' + esc(o.order_number) + '</b>' +
+          '<span class="pill st-' + esc(o.status) + '">' + esc(t('st_' + o.status)) + '</span>' +
+          '<span class="del-row-sub">' + esc(o.customer_name) + ' · ' + esc(fmtDT(o.created_at)) + ' · ' + money(o.total) + ' ' + esc(cur()) + '</span></span></label>';
+      }).join('')
+    : '<div class="del-empty">' + esc(t('delNoOrders')) + '</div>';
+  const body =
+    '<p class="muted del-lead">' + esc(t('delLead')) + '</p>' +
+    '<div class="del-sec">' +
+      '<div class="del-h">' + esc(t('delByRange')) + '</div>' +
+      '<div class="del-ranges" role="group" aria-label="' + esc(t('delByRange')) + '">' +
+        ranges.map(function (r) {
+          return '<button type="button" class="del-range" data-range="' + r[0] + '" aria-pressed="false" onclick="delPickRange(\'' + r[0] + '\')">' +
+            '<b>' + esc(t(r[1])) + '</b><small>' + esc(t(r[2])) + '</small></button>';
+        }).join('') +
+      '</div>' +
+    '</div>' +
+    '<div class="del-sec">' +
+      '<div class="del-h-row"><div class="del-h">' + esc(t('delByOrders')) + '</div>' +
+        (rows.length ? '<label class="chk del-all"><input type="checkbox" id="delAll" onchange="delToggleAll(this.checked)"><span>' + esc(t('delSelectAll')) + '</span></label>' : '') +
+      '</div>' +
+      (rows.length ? '<div class="del-list" id="delList" role="group" aria-label="' + esc(t('delByOrders')) + '">' + listHTML + '</div>' : listHTML) +
+    '</div>' +
+    '<div class="del-count" id="delCount" aria-live="polite"></div>';
+  const foot =
+    '<button type="button" class="btn" onclick="closeModal()">' + esc(t('cancel')) + '</button>' +
+    '<button type="button" class="btn danger" id="delNext" onclick="delToConfirm()" disabled>' + esc(t('del')) + '</button>';
+  openModal(t('delHistory'), body, foot);
+  delSync();
+}
+function delSync() {
+  const d = S.del;
+  if (!d) return;
+  const rangeBtns = document.querySelectorAll('#ovl .del-range');
+  for (let i = 0; i < rangeBtns.length; i++) {
+    const on = rangeBtns[i].getAttribute('data-range') === d.range;
+    rangeBtns[i].classList.toggle('on', on);
+    rangeBtns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  const boxes = document.querySelectorAll('#delList input[type=checkbox]');
+  for (let i = 0; i < boxes.length; i++) {
+    const id = boxes[i].getAttribute('data-oid');
+    const on = !!d.ids[id];
+    boxes[i].checked = on;
+    const row = boxes[i].closest ? boxes[i].closest('.del-row') : boxes[i].parentNode;
+    if (row && row.classList) row.classList.toggle('sel', on);
+  }
+  const total = boxes.length;
+  const picked = Object.keys(d.ids).length;
+  const all = $('delAll');
+  if (all) {
+    all.checked = total > 0 && picked >= total;
+    all.indeterminate = picked > 0 && picked < total;
+  }
+  let active = 0;
+  if (!d.range && picked) {
+    (S.orders || []).forEach(function (o) { if (d.ids[o.id] && delIsActive(o)) active++; });
+  }
+  const box = $('delCount');
+  const next = $('delNext');
+  let text = '', can = false, warn = false;
+  if (d.range) {
+    if (d.previewErr) text = d.previewErr;
+    else if (d.previewLoading || !d.preview) text = t('delCounting');
+    else if (d.preview.count > 0) {
+      can = true;
+      text = d.preview.count === 1 ? t('delCountOne') : tf('delCount', { n: d.preview.count });
+      if (d.preview.active > 0) { warn = true; text += ' ' + tf('delActiveWarn', { n: d.preview.active }); }
+    } else text = t('delNone');
+  } else if (picked > 0) {
+    can = true;
+    text = picked === 1 ? t('delSelCountOne') : tf('delSelCount', { n: picked });
+    if (active > 0) { warn = true; text += ' ' + tf('delActiveWarn', { n: active }); }
+  } else {
+    text = t('delPickHint');
+  }
+  if (box) { box.textContent = text; box.classList.toggle('warn', warn); }
+  if (next) next.disabled = !can || S.delBusy;
+}
+function delClearRange() {
+  const d = S.del;
+  if (!d) return;
+  delPreviewSeq++;
+  d.range = null;
+  d.preview = null;
+  d.previewLoading = false;
+  d.previewErr = '';
+  d.target = null;
+}
+function delPreviewLoad() {
+  const d = S.del;
+  if (!d || !d.range) return;
+  const range = d.range;
+  const seq = ++delPreviewSeq;
+  d.preview = null;
+  d.previewLoading = true;
+  d.previewErr = '';
+  const body = { p_ids: null, p_since: delRangeSince(range), p_all: range === 'all', p_preview: true };
+  api('/rest/v1/rpc/delete_orders', { method: 'POST', body: body }).then(function (res) {
+    if (!S.del || seq !== delPreviewSeq || S.del.range !== range) return;
+    S.del.preview = { count: Number(res && res.count) || 0, active: Number(res && res.active) || 0 };
+    S.del.previewLoading = false;
+    delSync();
+  }).catch(function (e) {
+    if (!S.del || seq !== delPreviewSeq || S.del.range !== range) return;
+    S.del.previewLoading = false;
+    S.del.previewErr = delErrText(e);
+    delSync();
+  });
+}
+function delPickRange(r) {
+  const d = S.del;
+  if (!d || S.delBusy) return;
+  if (r !== 'today' && r !== 'week' && r !== 'all') return;
+  if (d.range === r) {
+    delClearRange();
+    delSync();
+    return;
+  }
+  d.range = r;
+  d.ids = {};
+  d.target = null;
+  delSync();
+  delPreviewLoad();
+}
+function delToggleOrder(input) {
+  const d = S.del;
+  if (!d || S.delBusy) return;
+  const id = input.getAttribute('data-oid');
+  if (!id) return;
+  if (d.range) delClearRange();
+  if (input.checked) d.ids[id] = 1; else delete d.ids[id];
+  d.target = null;
+  delSync();
+}
+function delToggleAll(on) {
+  const d = S.del;
+  if (!d || S.delBusy) return;
+  if (d.range) delClearRange();
+  d.ids = {};
+  d.target = null;
+  if (on) {
+    const boxes = document.querySelectorAll('#delList input[type=checkbox]');
+    for (let i = 0; i < boxes.length; i++) {
+      const id = boxes[i].getAttribute('data-oid');
+      if (id) d.ids[id] = 1;
+    }
+  }
+  delSync();
+}
+function delToConfirm() {
+  const d = S.del;
+  if (!d || S.delBusy) return;
+  let target = null;
+  if (d.range) {
+    if (!d.preview || !d.preview.count) return;
+    target = { type: 'range', range: d.range, since: delRangeSince(d.range), count: d.preview.count, active: d.preview.active || 0 };
+  } else {
+    const ids = [];
+    let active = 0;
+    (S.orders || []).forEach(function (o) {
+      if (d.ids[o.id]) { ids.push(o.id); if (delIsActive(o)) active++; }
+    });
+    Object.keys(d.ids).forEach(function (id) { if (ids.indexOf(id) === -1) ids.push(id); });
+    if (!ids.length) return;
+    target = { type: 'ids', ids: ids, count: ids.length, active: active };
+  }
+  d.target = target;
+  renderDeleteConfirm(target);
+}
+function renderDeleteConfirm(target) {
+  const where = target.type === 'ids'
+    ? tf('delTargetIds', { n: target.count })
+    : target.range === 'today' ? t('delTargetToday') : target.range === 'week' ? t('delTargetWeek') : t('delTargetAll');
+  const body =
+    '<div class="del-confirm">' +
+      '<div class="del-warn" role="alert">' + esc(target.count === 1 ? t('delConfirmMsgOne') : tf('delConfirmMsg', { n: target.count })) + '</div>' +
+      '<div class="del-target">' + esc(where) + '</div>' +
+      (target.active > 0 ? '<div class="del-active">' + esc(tf('delActiveWarn', { n: target.active })) + '</div>' : '') +
+      '<p class="del-hold-hint" id="holdHint">' + esc(t('holdHint')) + '</p>' +
+    '</div>';
+  const foot =
+    '<button type="button" class="btn" id="delNo" onclick="closeModal()">' + esc(t('no')) + '</button>' +
+    '<button type="button" class="btn hold-btn" id="holdDel" ' +
+      'onpointerdown="holdStart(event)" onpointerup="holdEnd(event)" onpointercancel="holdEnd(event)" ' +
+      'onkeydown="holdKey(event)" onkeyup="holdKey(event)" onblur="holdEnd(event)" oncontextmenu="return false">' +
+      '<span class="hold-fill" id="holdFill" aria-hidden="true"></span>' +
+      '<span class="hold-txt">' + esc(t('holdBtn')) + '</span>' +
+    '</button>';
+  openModal(t('delConfirmTitle'), body, foot);
+  setTimeout(function () {
+    const btn = $('holdDel');
+    if (!btn) return;
+    try { btn.focus({ preventScroll: true }); } catch (e) { try { btn.focus(); } catch (e2) {} }
+  }, 30);
+}
+function holdStart(ev) {
+  if (ev && ev.type === 'pointerdown') {
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (e) {}
+    ev.preventDefault();
+  }
+  if (hold || S.delBusy) return;
+  const btn = $('holdDel');
+  if (!btn) return;
+  btn.classList.add('holding');
+  const hint = $('holdHint');
+  if (hint) hint.textContent = tf('holdCountdown', { s: 3 });
+  hold = { start: performance.now(), raf: 0, lastSec: 3 };
+  function step(now) {
+    if (!hold) return;
+    const elapsed = Math.max(0, now - hold.start);
+    const p = Math.min(1, elapsed / HOLD_MS);
+    const fill = $('holdFill');
+    if (fill) fill.style.width = (p * 100).toFixed(1) + '%';
+    const sec = Math.max(1, Math.ceil((HOLD_MS - elapsed) / 1000));
+    if (sec !== hold.lastSec) {
+      hold.lastSec = sec;
+      const h = $('holdHint');
+      if (h) h.textContent = tf('holdCountdown', { s: sec });
+    }
+    if (p >= 1) {
+      hold = null;
+      btn.classList.remove('holding');
+      btn.classList.add('done');
+      if (fill) fill.style.width = '100%';
+      doDeleteOrders();
+      return;
+    }
+    hold.raf = requestAnimationFrame(step);
+  }
+  hold.raf = requestAnimationFrame(step);
+}
+function holdEnd() {
+  if (!hold) return;
+  if (hold.raf) cancelAnimationFrame(hold.raf);
+  hold = null;
+  const btn = $('holdDel');
+  if (btn) btn.classList.remove('holding');
+  const fill = $('holdFill');
+  if (fill) fill.style.width = '0%';
+  const hint = $('holdHint');
+  if (hint && !S.delBusy) hint.textContent = t('holdHint');
+}
+function holdKey(ev) {
+  if (!ev) return;
+  if (ev.key !== ' ' && ev.key !== 'Spacebar' && ev.key !== 'Enter') return;
+  if (ev.type === 'keydown') {
+    ev.preventDefault();
+    if (!ev.repeat) holdStart();
+  } else if (ev.type === 'keyup') {
+    ev.preventDefault();
+    holdEnd();
+  }
+}
+async function doDeleteOrders() {
+  const d = S.del;
+  if (!d || !d.target || S.delBusy) return;
+  const target = d.target;
+  S.delBusy = true;
+  const btn = $('holdDel'), no = $('delNo'), fill = $('holdFill'), hint = $('holdHint');
+  if (btn) { btn.disabled = true; btn.classList.add('done'); }
+  if (no) no.disabled = true;
+  if (fill) fill.style.width = '100%';
+  if (hint) hint.textContent = t('deleting');
+  const body = target.type === 'ids'
+    ? { p_ids: target.ids, p_since: null, p_all: false, p_preview: false }
+    : { p_ids: null, p_since: target.since || null, p_all: target.range === 'all', p_preview: false };
+  try {
+    const res = await api('/rest/v1/rpc/delete_orders', { method: 'POST', body: body });
+    const n = Number(res && res.deleted);
+    const removed = isFinite(n) ? n : target.count;
+    if (target.type === 'ids') {
+      const set = {};
+      target.ids.forEach(function (id) { set[id] = 1; });
+      S.orders = (S.orders || []).filter(function (o) { return !set[o.id]; });
+    } else if (target.range === 'all') {
+      S.orders = [];
+    } else {
+      const sinceMs = target.since ? new Date(target.since).getTime() : 0;
+      S.orders = (S.orders || []).filter(function (o) { return !(new Date(o.created_at).getTime() >= sinceMs); });
+    }
+    S.pendingCount = (S.orders || []).filter(function (o) { return o.status === 'pending'; }).length;
+    updateBadge(); updateTitle();
+    S.delBusy = false;
+    closeModal();
+    if (removed <= 0) toast(t('ordersDeletedNone'));
+    else if (removed === 1) toast(t('ordersDeletedOne'));
+    else toast(tf('ordersDeleted', { n: removed }));
+    renderOrdersList();
+    loadOrders();
+  } catch (e) {
+    S.delBusy = false;
+    if (e && e.status === 401) { onAuthLost(); return; }
+    if (S.del) {
+      const b = $('holdDel'), n2 = $('delNo'), f = $('holdFill'), h = $('holdHint');
+      if (b) { b.disabled = false; b.classList.remove('done', 'holding'); }
+      if (n2) n2.disabled = false;
+      if (f) f.style.width = '0%';
+      if (h) h.textContent = t('holdHint');
+      delSync();
+    }
+    toast(delErrText(e), true);
+  }
+}
+
 /* ---------------- print receipt ---------------- */
 function printOrder(id) {
   const o = S.orders.find(function (x) { return x.id === id; });
@@ -782,7 +1130,14 @@ async function init() {
     }
   });
   document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape' && !$('ovl').hidden) closeModal();
+    if (ev.key === 'Escape' && !$('ovl').hidden && !S.delBusy) closeModal();
+  });
+  ['pointerup', 'pointercancel'].forEach(function (ev) {
+    window.addEventListener(ev, function () { holdEnd(); }, true);
+  });
+  window.addEventListener('blur', function () { holdEnd(); });
+  document.addEventListener('contextmenu', function (ev) {
+    if (hold && ev.target && ev.target.closest && ev.target.closest('#holdDel')) ev.preventDefault();
   });
   if (!CONFIGURED) { showLogin(''); return; }
   if (!session) { showLogin(''); return; }

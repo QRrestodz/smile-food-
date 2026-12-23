@@ -262,6 +262,50 @@ details.labels .lblwrap{margin-top:8px;max-height:340px;overflow:auto}
 .prow .f{flex:1;min-width:96px}
 .hint2{margin:-4px 0 10px;font-size:11.5px;color:var(--mu)}
 
+/* ---------- delete orders / history ---------- */
+.del-lead{margin:0 0 12px}
+.del-sec{margin-bottom:14px}
+.del-h{font:700 10.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--mu);margin-bottom:6px}
+.del-h-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.del-h-row .del-h{margin-bottom:0}
+.del-ranges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.del-range{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:1px solid var(--ln);border-radius:6px;background:#fffdf8;cursor:pointer;text-align:start;transition:background .15s,border-color .15s}
+.del-range b{font:700 13px var(--sans);color:var(--ink)}
+.del-range small{font:400 11px/1.35 var(--sans);color:var(--mu)}
+.del-range:hover{border-color:var(--ye);background:#fff8e6}
+.del-range.on{border-color:var(--bad);background:var(--badbg)}
+.del-range.on b{color:var(--bad)}
+.del-all{margin:0}
+.del-list{border:1px solid var(--ln);border-radius:6px;max-height:240px;overflow-y:auto;background:#fffdf8}
+.del-row{display:flex;align-items:flex-start;gap:9px;padding:8px 10px;border-top:1px dashed var(--ln2);cursor:pointer;font-size:12.5px}
+.del-row:first-child{border-top:0}
+.del-row:hover{background:#fff7e3}
+.del-row.sel{background:#fdeceb}
+.del-row input{width:17px;height:17px;margin:2px 0 0;accent-color:var(--bad);flex:none;cursor:pointer}
+.del-row-main{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0;flex:1}
+.del-no{font:700 12.5px var(--sans);color:var(--cr)}
+.del-row-sub{flex:1 0 100%;font-size:11.5px;color:var(--mu);overflow-wrap:anywhere}
+.del-empty{padding:16px 12px;text-align:center;color:var(--mu);font-size:12.5px;border:1px dashed var(--ln);border-radius:6px;background:#fffdf8}
+.del-count{margin:2px 0 4px;padding:8px 10px;border-radius:4px;background:#f7efe0;font-size:12.5px;font-weight:600;color:var(--ink)}
+.del-count.warn{background:var(--pendbg);color:var(--pend)}
+.del-confirm .del-warn{padding:11px 13px;border:1px solid var(--bad);background:var(--badbg);color:var(--bad);border-radius:6px;font-size:13.5px;font-weight:600;margin-bottom:10px}
+.del-target{font-size:12.5px;color:var(--mu);margin-bottom:4px}
+.del-active{font-size:12.5px;color:var(--pend);font-weight:600;margin-bottom:4px}
+.del-hold-hint{margin:10px 0 4px;font-size:12.5px;color:var(--mu)}
+.btn.hold-btn{position:relative;overflow:hidden;min-width:180px;border-color:var(--bad);background:#fff;color:var(--bad);font-weight:700;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+.btn.hold-btn:hover{background:#fff5f4;border-color:var(--bad)}
+.btn.hold-btn.holding{background:#fff0ee}
+.btn.hold-btn.done{background:var(--bad);border-color:var(--bad);color:#fff;opacity:1}
+.btn.hold-btn.done:hover{background:var(--bad)}
+.hold-fill{position:absolute;top:0;bottom:0;inset-inline-start:0;width:0;background:rgba(179,38,30,.28);pointer-events:none}
+.btn.hold-btn.done .hold-fill{background:rgba(255,255,255,.18)}
+.hold-txt{position:relative;z-index:1;pointer-events:none}
+@media (max-width:480px){
+  .del-ranges{grid-template-columns:1fr}
+  .del-range{flex-direction:row;align-items:baseline;gap:8px}
+  .del-range small{flex:1}
+}
+
 /* ---------- toast ---------- */
 .toasts{position:fixed;inset-inline:0;bottom:18px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:80;pointer-events:none;padding:0 12px}
 .toast{max-width:92vw;background:#2a1a17;color:#fff8e1;padding:10px 18px;border-radius:999px;font:600 13px var(--sans);box-shadow:0 12px 28px -12px rgba(0,0,0,.55);border-inline-start:4px solid var(--ye);animation:up .2s ease}

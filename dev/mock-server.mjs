@@ -281,6 +281,34 @@ async function rpcUpdateOrderStatus(req, res) {
   return send(res, 200, { id: o.id, status: o.status, updated_at: now });
 }
 
+async function rpcDeleteOrders(req, res) {
+  if (!isAdminReq(req)) return pgError(res, 'P0001', 'FORBIDDEN', 400);
+  let body = {};
+  try { body = JSON.parse((await readBody(req)) || '{}'); } catch (e) { return pgError(res, 'P0001', 'BAD_REQUEST', 400); }
+  const active = (o) => ['pending', 'approved', 'preparing', 'out_for_delivery'].includes(o.status);
+  let match;
+  if (Array.isArray(body.p_ids)) {
+    const ids = new Set(body.p_ids.map(String));
+    match = (o) => ids.has(o.id);
+  } else if (body.p_all === true) {
+    match = () => true;
+  } else if (body.p_since) {
+    const since = new Date(body.p_since).getTime();
+    if (!isFinite(since)) return pgError(res, 'P0001', 'BAD_REQUEST', 400);
+    match = (o) => new Date(o.created_at).getTime() >= since;
+  } else {
+    return pgError(res, 'P0001', 'BAD_REQUEST', 400);
+  }
+  const targets = db.orders.filter(match);
+  if (body.p_preview === true) {
+    return send(res, 200, { count: targets.length, active: targets.filter(active).length });
+  }
+  const ids = new Set(targets.map((o) => o.id));
+  db.orders = db.orders.filter((o) => !ids.has(o.id));
+  db.order_items = db.order_items.filter((i) => !ids.has(i.order_id));
+  return send(res, 200, { deleted: ids.size });
+}
+
 /* ---------------- REST tables ---------------- */
 function visibleRows(table, admin) {
   const rows = db[table] || [];
@@ -343,6 +371,7 @@ async function handleRest(req, res, url) {
     if (fn === 'place_order') return rpcPlaceOrder(req, res);
     if (fn === 'track_order') return rpcTrackOrder(req, res);
     if (fn === 'update_order_status') return rpcUpdateOrderStatus(req, res);
+    if (fn === 'delete_orders') return rpcDeleteOrders(req, res);
     return pgError(res, 'PGRST202', 'Could not find the function ' + fn, 404);
   }
   const table = parts[2];

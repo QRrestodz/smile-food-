@@ -161,6 +161,21 @@ recommended — serve it over `http(s)://`.
     the printer and “Save as PDF”).
   - **WhatsApp** opens a chat with the customer prefilled (the site still keeps the WhatsApp
     button as an extra contact channel).
+  - **Delete history** (button next to Refresh): remove old orders permanently.
+    1. Press **Delete history** → choose a period — **Today** (orders placed today), **A week**
+       (last 7 days) or **All** (whole order history) — **or** tick individual orders in the list
+       (or *Select all*).
+    2. Press **Delete**. A confirmation panel appears showing how many orders will be removed and
+       warns if any of them are still active.
+    3. Press **No** to cancel, or press and **hold “Hold to delete” for 3 seconds** (a red fill
+       shows the progress; releasing earlier cancels). When the hold completes, the orders and
+       their items are deleted from Supabase and disappear from the dashboard.
+    - **Required one-time step for existing projects:** in Supabase → **SQL Editor**, run
+      `supabase/order-delete.sql` (creates the admin-only `delete_orders` function). Safe to
+      re-run. Fresh installs from `supabase/install.sql` already have it. If it was not run, the
+      panel shows a message asking you to run it.
+    - Deletion is permanent (no undo, no recycle bin). Back up your orders first if you need a
+      copy: Supabase Dashboard → Table Editor → `orders` → Export CSV.
   - Daily totals at the top: waiting approval, in progress, orders today, delivered today.
   - Sound alert: bell button in the header toggles the “new order” chime; the browser may also ask
     permission for desktop notifications.
@@ -279,7 +294,8 @@ Customers can install the menu & online ordering as an app too (about 65 KB, And
 - **Admin** signs in with Supabase Auth (email + password). The session is stored in the browser
   (`localStorage`) and refreshed automatically; only users in `public.admins` pass the
   `is_admin()` check. Status changes go through `update_order_status`, which enforces valid
-  transitions.
+  transitions. Order deletion goes through `delete_orders` (admin-only, also checked with
+  `is_admin()`); deleting an order removes its `order_items` automatically (cascade).
 - **New-order alerts**: the dashboard polls orders every ~4 s (`limit 200`) and compares a
   signature; a WebAudio chime + optional browser Notification fire for new pending orders.
   No WebSocket/Realtime dependency.

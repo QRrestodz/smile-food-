@@ -60,7 +60,9 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 - [ ] Customer tracking screen reflects each step (within a few seconds while open / on refresh).
 - [ ] Filter chips: Active / Pending / History / All show the right sets; search by number, name, phone filters live; emptying the box restores the list; Refresh reloads.
 - [ ] **Print** opens the print dialog with a clean receipt (number, type, date, customer, phone, address, zone, items, subtotal, fee, total, notes, payment: cash on delivery).
-- [ ] **WhatsApp** button opens a chat with that customer’s number prefilled.
+- [ ] **WhatsApp** button opens a chat with that customer's number prefilled.
+- [ ] **Delete history**: button next to Refresh opens the panel with Today / A week / All and a tick-list of orders; picking a period counts the orders (and warns if active orders are included), ticking orders disables the period; Delete opens the confirmation panel with **No** and **Hold to delete**.
+- [ ] Holding **Hold to delete** shows the red fill while pressed; releasing before 3 seconds cancels and nothing is deleted; holding the full 3 seconds deletes the orders (and their items), closes the panel, shows a toast, and refreshes stats/list/badge. Test with a few mock orders: Today, A week, All, and individual selection (also Select all). Test on a phone-sized window with touch (no text selection/context menu while holding). Arabic/French labels fit. No console errors.
 - [ ] Refresh the page / close & reopen → order list is still correct.
 
 ## E. Admin — menu tab

@@ -642,6 +642,65 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------
+-- delete_orders: admin-only order history cleanup (same as supabase/order-delete.sql)
+--   p_ids = explicit ids, or p_since = delete created_at >= timestamp, or p_all = true.
+--   p_preview = true only counts what would be deleted (returns count + active).
+-- ---------------------------------------------------------------------
+create or replace function public.delete_orders(
+  p_ids uuid[] default null,
+  p_since timestamptz default null,
+  p_all boolean default false,
+  p_preview boolean default false
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_count integer := 0;
+  v_active integer := 0;
+begin
+  if not public.is_admin() then
+    raise exception 'FORBIDDEN' using errcode = 'P0001';
+  end if;
+
+  if p_ids is not null then
+    if p_preview then
+      select count(*), count(*) filter (where status in ('pending', 'approved', 'preparing', 'out_for_delivery'))
+        into v_count, v_active
+        from public.orders
+        where id = any(p_ids);
+      return jsonb_build_object('count', v_count, 'active', v_active);
+    end if;
+    delete from public.orders where id = any(p_ids);
+  elsif p_all then
+    if p_preview then
+      select count(*), count(*) filter (where status in ('pending', 'approved', 'preparing', 'out_for_delivery'))
+        into v_count, v_active
+        from public.orders;
+      return jsonb_build_object('count', v_count, 'active', v_active);
+    end if;
+    delete from public.orders;
+  elsif p_since is not null then
+    if p_preview then
+      select count(*), count(*) filter (where status in ('pending', 'approved', 'preparing', 'out_for_delivery'))
+        into v_count, v_active
+        from public.orders
+        where created_at >= p_since;
+      return jsonb_build_object('count', v_count, 'active', v_active);
+    end if;
+    delete from public.orders where created_at >= p_since;
+  else
+    raise exception 'BAD_REQUEST' using errcode = 'P0001';
+  end if;
+
+  get diagnostics v_count = row_count;
+  return jsonb_build_object('deleted', v_count);
+end;
+$$;
+
+-- ---------------------------------------------------------------------
 -- Privileges
 -- ---------------------------------------------------------------------
 grant usage on schema public to anon, authenticated;
@@ -664,11 +723,13 @@ revoke execute on function public.is_admin() from public;
 revoke execute on function public.place_order(jsonb) from public;
 revoke execute on function public.track_order(text, text) from public;
 revoke execute on function public.update_order_status(uuid, text, text) from public;
+revoke execute on function public.delete_orders(uuid[], timestamptz, boolean, boolean) from public;
 grant execute on function public.norm_phone(text) to anon, authenticated;
 grant execute on function public.is_admin() to anon, authenticated;
 grant execute on function public.place_order(jsonb) to anon, authenticated;
 grant execute on function public.track_order(text, text) to anon, authenticated;
 grant execute on function public.update_order_status(uuid, text, text) to authenticated;
+grant execute on function public.delete_orders(uuid[], timestamptz, boolean, boolean) to authenticated;
 
 notify pgrst, 'reload schema';
 
