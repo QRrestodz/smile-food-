@@ -2,8 +2,12 @@ package dz.smilefood.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -22,16 +26,31 @@ import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+
 /**
  * Smile Food — customer app. Small Android wrapper around the online menu & ordering site.
  * Adds: phone dialer / WhatsApp / Google Maps links open in their apps, a friendly offline page
- * with Try again, progress bar, back button support.
+ * with Try again, progress bar, back button support, and an in-app update prompt.
  */
 public class MainActivity extends Activity {
 
     private static final String START_URL = "https://qrrestodz.github.io/smile-food-/";
     private static final String HOME_HOST = "qrrestodz.github.io";
     private static final String HOME_PREFIX = "https://qrrestodz.github.io/smile-food-/";
+
+    // Update check: version.json sits next to the APK on GitHub Pages and is edited with each release.
+    private static final String APP_NAME = "Smile Food";
+    private static final String VERSION_URL = "https://qrrestodz.github.io/smile-food-/customer-app/version.json";
+    private static final String APK_URL = "https://qrrestodz.github.io/smile-food-/customer-app/SmileFood.apk";
+    private static final String UPDATE_PREFS = "smilefood_update";
+    private static final long UPDATE_CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L;
 
     // Injected after every page load:
     //  - hide the "download Android app" card (we are already in the app)
@@ -49,11 +68,15 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private ProgressBar bar;
+    private boolean uiAlive;
+    private boolean updateChecking;
+    private AlertDialog updateDialog;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        uiAlive = true;
 
         FrameLayout root = new FrameLayout(this);
 
@@ -83,7 +106,7 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
         s.setSupportMultipleWindows(false);
-        s.setUserAgentString(s.getUserAgentString() + " SmileFoodApp/1.0");
+        s.setUserAgentString(s.getUserAgentString() + " SmileFoodApp/" + appVersionName());
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
@@ -130,6 +153,14 @@ public class MainActivity extends Activity {
         } else {
             web.loadUrl(START_URL);
         }
+
+        checkForUpdate(true);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        checkForUpdate(false);
     }
 
     @Override
@@ -150,12 +181,134 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        uiAlive = false;
+        if (updateDialog != null) {
+            try { updateDialog.dismiss(); } catch (Exception ignore) { }
+            updateDialog = null;
+        }
         if (web != null) {
             web.removeJavascriptInterface("AndroidApp");
             web.destroy();
             web = null;
         }
         super.onDestroy();
+    }
+
+    /* ---------------- in-app update prompt ---------------- */
+
+    private PackageInfo currentPackageInfo() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String appVersionName() {
+        PackageInfo pi = currentPackageInfo();
+        return (pi != null && pi.versionName != null) ? pi.versionName : "1.0";
+    }
+
+    /**
+     * Checks version.json on the site. On launch (force = true) it always asks the network;
+     * on resume it is throttled so opening a link and coming back does not re-check.
+     */
+    private void checkForUpdate(final boolean force) {
+        if (!uiAlive) return;
+        if (updateChecking || (updateDialog != null && updateDialog.isShowing())) return;
+
+        final SharedPreferences sp = getSharedPreferences(UPDATE_PREFS, MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        if (!force && now - sp.getLong("last_check", 0L) < UPDATE_CHECK_INTERVAL_MS) return;
+        sp.edit().putLong("last_check", now).apply();
+        updateChecking = true;
+
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final JSONObject info = fetchLatestVersion();
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        updateChecking = false;
+                        if (info == null || !uiAlive || isFinishing() || isDestroyed()) return;
+                        showUpdateIfNewer(info);
+                    }
+                });
+            }
+        }, "smilefood-update-check").start();
+    }
+
+    /** Returns the parsed version.json, or null if offline / invalid (never shows an error). */
+    private JSONObject fetchLatestVersion() {
+        HttpURLConnection conn = null;
+        try {
+            URL url = new URL(VERSION_URL + "?t=" + System.currentTimeMillis());
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setConnectTimeout(6000);
+            conn.setReadTimeout(6000);
+            conn.setUseCaches(false);
+            conn.setRequestProperty("Cache-Control", "no-cache");
+            conn.setRequestProperty("Accept", "application/json");
+            if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
+
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader r = new BufferedReader(
+                    new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                char[] buf = new char[2048];
+                int n;
+                while ((n = r.read(buf)) > 0) {
+                    sb.append(buf, 0, n);
+                    if (sb.length() > 16384) return null;
+                }
+            }
+            return new JSONObject(sb.toString());
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private void showUpdateIfNewer(JSONObject info) {
+        try {
+            long remoteCode = info.optLong("versionCode", 0L);
+            PackageInfo pi = currentPackageInfo();
+            if (pi == null) return;
+            long currentCode = Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
+            if (remoteCode <= 0L || remoteCode <= currentCode) return;
+
+            String currentName = pi.versionName == null ? "" : pi.versionName;
+            String remoteName = info.optString("versionName", "").trim();
+            if (remoteName.length() > 24) remoteName = remoteName.substring(0, 24);
+            String notes = info.optString("notes", "").trim();
+            if (notes.length() > 400) notes = notes.substring(0, 399) + "…";
+
+            StringBuilder msg = new StringBuilder();
+            msg.append(remoteName.isEmpty() ? "A new version of " + APP_NAME : APP_NAME + " " + remoteName)
+                    .append(" is available");
+            if (!currentName.isEmpty()) msg.append(" (you have ").append(currentName).append(")");
+            msg.append(".\n\n");
+            if (!notes.isEmpty()) msg.append(notes).append("\n\n");
+            msg.append("Tap Update now to download the new version, then open the downloaded file to install it. Your data is kept.");
+
+            final String updateUrl = APK_URL + "?v=" + remoteCode;
+            updateDialog = new AlertDialog.Builder(this)
+                    .setTitle("Update available")
+                    .setMessage(msg.toString())
+                    .setPositiveButton("Update now", new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface d, int w) {
+                            openExternalUrl(Uri.parse(updateUrl));
+                        }
+                    })
+                    .setNegativeButton("Later", null)
+                    .create();
+            updateDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+                @Override public void onDismiss(DialogInterface d) { updateDialog = null; }
+            });
+            updateDialog.show();
+        } catch (Exception ignore) {
+        }
     }
 
     /* ---------------- bridge exposed to the page as window.AndroidApp ---------------- */

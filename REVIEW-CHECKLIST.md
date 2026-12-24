@@ -111,7 +111,8 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 - [ ] On an Android phone, open <https://qrrestodz.github.io/smile-food-/admin-app/SmileFoodAdmin.apk>
       (or tap “📲 Get the Android app (APK)” on the admin login page) → the APK downloads.
 - [ ] Tapping the file offers to install it (after allowing “Install unknown apps” once).
-- [ ] App icon = smiling chef hat on deep red (v2.1.0); opens straight to the admin login (no address bar).
+- [ ] App icon = smiling chef hat on deep red (v2.2.0); opens straight to the admin login (no address bar).
+- [ ] In-app update (v2.2.0+): temporarily set `admin-app/version.json` `versionCode` higher than the installed app (e.g. `99`) and deploy, or test after a real release → opening the app shows **Update available** with your version and the notes, **Update now** opens the APK download in the browser, **Later** closes it and the app keeps working. With the matching `versionCode` no dialog appears; offline no error appears. Restore/redeploy the real `version.json` afterwards.
 - [ ] Log in → dashboard loads; orders arrive and the chime plays.
 - [ ] (New version 2.0.1) Re-download the APK and install it over the old app, open it once,
       and tap **Allow** for notifications → toast “Order alerts are on…”; a permanent
@@ -148,7 +149,8 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
       "Call us" (EN / FR / AR texts).
 - [ ] Opening <https://qrrestodz.github.io/smile-food-/customer-app/SmileFood.apk> (or tapping the
       card) downloads `SmileFood.apk`; it installs after allowing “Install unknown apps” once.
-- [ ] App icon (v1.1.0) = bold smiling chef hat in cream & gold on deep red, clearly readable on the home screen (also the site tab favicon / iPhone Add to Home Screen icon).
+- [ ] App icon (v1.2.0) = bold smiling chef hat in cream & gold on deep red, clearly readable on the home screen (also the site tab favicon / iPhone Add to Home Screen icon).
+- [ ] In-app update (v1.2.0+): temporarily set `customer-app/version.json` `versionCode` higher than the installed app (e.g. `99`) and deploy, or test after a real release → opening the app shows **Update available** with your version and the notes, **Update now** opens the APK download in the browser, **Later** closes it and the app keeps working. With the matching `versionCode` no dialog appears; offline no error appears. Restore/redeploy the real `version.json` afterwards.
 - [ ] App opens the live site full-screen (welcome page, no address bar, no browser UI); the
       “Get our Android app” card is **not** shown inside the app.
 - [ ] Menu, cart, checkout → Place order works; the confirmation shows the order number.

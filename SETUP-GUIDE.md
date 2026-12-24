@@ -254,6 +254,10 @@ The dashboard can be installed as a real app on Android (about 110 KB, Android 7
     autostart settings are killing the background service.
   - The order feed returns only order number, total, type, currency and creation time (no
     customer name/phone/address).
+- **Automatic update prompt (v2.2.0+):** on opening the app it checks `admin-app/version.json`;
+  when a newer version is published it shows an **Update available** dialog with **Update now**
+  (opens the new APK download in the browser; install over the old app — your login and data
+  stay) and **Later**. Offline or unchanged versions show nothing.
 - **iPhone:** APK files don’t install on iOS — open the admin link in Safari and use
   *Share → Add to Home Screen* instead.
 - Source, build script and signing notes: `admin-app/README.md`. The signing key lives outside the
@@ -261,18 +265,28 @@ The dashboard can be installed as a real app on Android (about 110 KB, Android 7
 
 ### Android app for customers (optional)
 
-Customers can install the menu & online ordering as an app too (about 95 KB, Android 7+):
+Customers can install the menu & online ordering as an app too (about 97 KB, Android 7+):
 
 - **Download link:** <https://qrrestodz.github.io/smile-food-/customer-app/SmileFood.apk>
   (also a “Get our Android app” card on the welcome page of the site, in EN / FR / AR).
 - **New icon (v1.1.0):** a smiling chef hat in cream and gold on a deep red background — bold,
-  high contrast and easy to spot on the home screen. Uninstall / re-download the APK to get it.
+  high contrast and easy to spot on the home screen.
+- **Automatic update prompt (v1.2.0+):** when a newer version is published, opening the app
+  shows an **Update available** dialog with **Update now** (opens the APK download in the
+  browser — install over the old app; your order history is kept) and **Later**. Offline or
+  unchanged versions show nothing.
 - Same live site in a full-screen shell: no address bar, own icon (Smile Food), call buttons open
   the phone dialer, WhatsApp opens WhatsApp, map links open Google Maps, “No internet” page with
   *Try again*. Cart, order history and tracking work as on the website.
 - Inside the app, the “Get our Android app” card is hidden automatically.
 - Source, build script and notes: `customer-app/README.md`. Signed with the same key as the admin
   app. On iPhone, customers use Safari → *Share → Add to Home Screen*.
+
+**Releasing an app update:** each app folder has a `AndroidManifest.xml` (`versionCode` /
+`versionName`) and a `version.json` with the same values next to its APK. For a release: raise
+`versionCode` and `versionName` in both files, change the `notes` text if wanted, run
+`build.ps1` in that folder, commit and push. Apps running v1.2.0 / v2.2.0 or newer then ask
+users to update automatically; apps installed before that need one manual reinstall first.
 
 ## 4. Menu & price edits — what’s possible
 

@@ -1,6 +1,6 @@
 # Smile Food Admin — Android app (APK)
 
-A tiny (~77 KB) Android wrapper around the online admin dashboard
+A tiny (~109 KB) Android wrapper around the online admin dashboard
 (`https://qrrestodz.github.io/smile-food-/admin/`) with **background new-order alerts**.
 
 **Download / install:** [`SmileFoodAdmin.apk`](SmileFoodAdmin.apk) — open it on the phone
@@ -16,6 +16,9 @@ What the app adds on top of opening the site in a browser:
 - **Print** opens Android's print dialog (printer or *Save as PDF*)
 - **WhatsApp** / Google Maps links open in the matching app
 - a friendly “No internet” page with a Try again button
+- **Update prompt:** on launch it checks `admin-app/version.json`; when a newer version is
+  published it shows **Update available** → **Update now** opens the new APK download in the
+  browser (install over the old app, data kept) or **Later**
 - works with the phone's back button
 - new-order chime is allowed to play without tapping first
 
@@ -88,7 +91,10 @@ pwsh -File build.ps1            # -> SmileFoodAdmin.apk
 - Signing key: `..\..\smile-food-admin-signing\smilefood-admin.jks` (outside the git repo —
   **back it up**; updates must be signed with the same key). Alias `smilefood`,
   password `SmileFood-Admin-Keystore-2026`. The build script contains these defaults.
-- Bump `android:versionCode` / `android:versionName` in `AndroidManifest.xml` for each release.
+- Bump `android:versionCode` / `android:versionName` in `AndroidManifest.xml` **and** the same
+  values in `version.json` (`notes` is shown in the update dialog) for each release. Apps with
+  version 2.2.0+ then prompt installed phones to update when `version.json` has a higher
+  `versionCode`; older installed versions must be updated manually once.
 
 ## Files
 
@@ -104,6 +110,7 @@ admin-app/
 ├── res/mipmap-*/ic_launcher.png launcher icons
 ├── res/drawable/ic_stat_smile.xml notification icon
 ├── tools/make-icons.ps1, icon-source.png icon generator
+├── version.json                  latest version for the in-app update prompt
 ├── build.ps1                    build + sign (aapt2, javac, d8, zipalign, apksigner)
 └── SmileFoodAdmin.apk           built app (served at /smile-food-/admin-app/…)
 ```
@@ -116,6 +123,8 @@ third-party libraries, no Firebase, no WebSocket.
 ## Updating the app
 
 1. Edit `MainActivity.java` (or just the website — most changes don't need a new APK).
-2. Increase `versionCode` in `AndroidManifest.xml`.
-3. `pwsh -File build.ps1` → commit the new `SmileFoodAdmin.apk`.
-4. Users install the new APK over the old one (same signing key → update, data kept).
+2. Increase `versionCode` / `versionName` in `AndroidManifest.xml` and `version.json` (update
+   `notes` too).
+3. `pwsh -File build.ps1` → commit the new `SmileFoodAdmin.apk` and push.
+4. Phones with v2.2.0+ show **Update available** when they next open the app; users install the
+   new APK over the old one (same signing key → update, data kept).
