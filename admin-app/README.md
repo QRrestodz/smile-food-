@@ -6,11 +6,15 @@ A tiny (~109 KB) Android wrapper around the online admin dashboard
 **Download / install:** [`SmileFoodAdmin.apk`](SmileFoodAdmin.apk) — open it on the phone
 (allow “Install unknown apps” for the browser once), or scan this page's link.
 Requires **Android 7.0+** and internet. Permissions: internet, notifications, vibration,
-foreground service, start at boot (no location, contacts, storage or camera).
+foreground service, start at boot, location (only used when you tap **Use my location** in the
+Announcements tab's area-message form — never sent to the server).
 
 What the app adds on top of opening the site in a browser:
 
 - its own icon + launch screen (no address bar) — looks and feels like a native app
+- **Announcements tab** with the location picker: the dashboard's **Use my location** button
+  works inside the app (the app asks for location permission the first time you tap it; you can
+  also type coordinates or use the saved restaurant location)
 - **New-order notifications even when the app is closed / swiped away** — the phone rings,
   vibrates and shows a pop-up with the order number, total and delivery/pickup
 - **Print** opens Android's print dialog (printer or *Save as PDF*)
@@ -70,7 +74,30 @@ notification volume and that Do Not Disturb is not blocking notifications.
 > Inside the Android app the dashboard suppresses its own WebAudio chime and browser
 > notification, so there is no double sound — the native service is the single alert source.
 
-The dashboard itself is the same live page — login, orders, menu, settings, colours, languages
+## Customer announcements & area messages (v2.3.0)
+
+The dashboard has a new **Announcements** tab (`../admin/messages.js`, texts in
+`../admin/i18n.js` EN / FR / AR) for sending notifications to the **customer** app:
+
+- **Special events & announcements** — optional title + message (up to 500 characters), tap
+  **Share**: every customer app that allowed notifications shows it within seconds.
+- **Area message** — optional title + message + center latitude/longitude + area in km²
+  (default 1 km² → circle radius ≈ 564 m). **Restaurant location** fills the saved shop
+  coordinates; **Use my location** asks the phone for its position in the admin app. Customers
+  get the notification when their phone enters the circle (checked on the phone; location is
+  never sent to the server).
+- **Sent messages** list: Active / Stopped / Expired, **Stop** / **Resume**, **Delete**, **Map**.
+  Messages stay active for 30 days. Already-delivered notifications remain in customers'
+  notification history after Stop / Delete.
+
+**Server side:** `../supabase/customer-messages.sql` creates the locked-down table
+`public.customer_messages` and the functions `customer_messages_feed` (public, read-only feed
+for the customer APK) and `admin_messages_list`, `admin_message_create`,
+`admin_message_set_active`, `admin_message_delete` (admin only). Run that file once in Supabase
+→ **SQL Editor** (safe to re-run; also included in `schema.sql` / `install.sql`). Without it the
+tab shows a message asking to run it.
+
+> The dashboard itself is the same live page — login, orders, menu, settings, colours, languages
 (EN / FR / AR) all stay in sync with the website. Nothing is stored on the phone except the login
 session and the alert cursor (last checked server time + recent order numbers).
 
@@ -102,7 +129,7 @@ pwsh -File build.ps1            # -> SmileFoodAdmin.apk
 admin-app/
 ├── AndroidManifest.xml
 ├── src/dz/smilefood/admin/
-│   ├── MainActivity.java        WebView wrapper (print, external links, offline page, permission prompt)
+│   ├── MainActivity.java        WebView wrapper (print, external links, offline page, permission prompts, geolocation)
 │   ├── OrderWatchService.java   foreground service: polls the order feed every 3 s + notifications
 │   ├── WatchApi.java            HTTPS call to the Supabase RPC public.watch_orders (plain HttpClient)
 │   ├── BootReceiver.java        restarts the watcher after reboot / app update + 15-min watchdog
@@ -118,7 +145,8 @@ admin-app/
 The server side of the alerts is in `../supabase/order-push.sql` (function
 `public.watch_orders` + removal of the old trigger). The Supabase URL and publishable key are
 duplicated in `WatchApi.java` — update them there too if the project ever changes. No
-third-party libraries, no Firebase, no WebSocket.
+third-party libraries, no Firebase, no WebSocket. The customer-announcements functions live in
+`../supabase/customer-messages.sql` (see the section above).
 
 ## Updating the app
 

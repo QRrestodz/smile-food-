@@ -142,6 +142,12 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 - [ ] Turn on airplane mode → the app shows “No internet connection” + **Try again**; turning
       data back on and tapping Try again reloads the dashboard.
 - [ ] Back button goes back inside the page / exits cleanly.
+- [ ] Announcements tab (v2.3.0+): open **Announcements**, tap **Use my location** → Android asks
+      to allow location → after allowing, the latitude/longitude fields fill with the current
+      position. **Restaurant location** fills the coordinates saved in Settings.
+- [ ] Share an announcement → it appears in **Sent messages** as *Announcement / Active*; in
+      Google Sheets/Supabase `customer_messages` has the row. Share an area message (1 km²) →
+      list shows *Area / Active* and `1 km² · radius ≈ 564 m`; **Map** opens the center.
 
 ### Customer app
 
@@ -157,6 +163,27 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 - [ ] Call buttons open the phone dialer; WhatsApp opens WhatsApp; Google Maps opens Maps.
 - [ ] Airplane mode → “No internet connection” + **Try again** works after re-enabling data.
 - [ ] Back button navigates inside the site / exits cleanly.
+- [ ] Announcements & area offers (v1.3.0+): first launch shows **Stay updated with Smile Food**
+      → **Allow** → Android asks for notifications (Allow) and location (Allow / precise or
+      approximate) → a welcome notification *“Notifications are on — announcements and nearby
+      offers…”* appears and a quiet ongoing *“Smile Food — Announcements & nearby offers are
+      on”* stays in the status bar.
+- [ ] If the battery dialog appears → **Allow background** → allow the system prompt (Xiaomi /
+      Huawei / Oppo / Vivo: also **Autostart**) → returning shows *“Background alerts are on…”*.
+- [ ] With the customer app **swiped away**, tap **Share** on an announcement in the admin
+      dashboard → within ~10 seconds the customer phone rings/vibrates and shows the
+      notification with the title and message; tapping it opens the app. It notifies only once
+      (no repeat on later checks / app reopen).
+- [ ] Area message: set the center to the phone's current location (or nearby) with area `1`
+      km² and tap **Share in this area** → if the phone is already inside the circle it notifies
+      within seconds; otherwise move into the circle (or set the center on the phone's position)
+      → it notifies once on entering. Customers outside the circle get nothing.
+- [ ] **Stop** a message in the admin list → nobody new is notified; **Resume** → it sends again.
+      **Delete** removes it from the list and the feed.
+- [ ] Deny notifications → no alert appears; next day (or next launch) the app offers **Open
+      settings**. Deny location only → announcements still arrive, area offers do not.
+- [ ] Reboot the phone → an active announcement shared afterwards still notifies (the boot
+      receiver restarts the watcher).
 
 ## G. Mobile / tablet (phone in portrait)
 
@@ -166,7 +193,7 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 
 ## H. Before handing out the link
 
-- [ ] `supabase/schema.sql` (+ `order-safety.sql` for existing projects) + `seed.sql` ran without errors on the real Supabase project.
+- [ ] `supabase/schema.sql` (+ `order-safety.sql`, `order-push.sql`, `customer-messages.sql` for existing projects) + `seed.sql` ran without errors on the real Supabase project.
 - [ ] Admin user created, **Auto Confirm** done, and added to `public.admins`.
 - [ ] “Allow new users to sign up” turned **off** in Supabase Auth.
 - [ ] `config.js` has the **Project URL** + **anon / publishable key** (never `service_role`).

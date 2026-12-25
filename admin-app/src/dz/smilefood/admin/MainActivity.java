@@ -22,6 +22,7 @@ import android.print.PrintManager;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -60,6 +61,7 @@ public class MainActivity extends Activity {
     private static final String HOME_HOST = "qrrestodz.github.io";
     private static final String HOME_PREFIX = "https://qrrestodz.github.io/smile-food-/admin/";
     private static final int REQ_NOTIF = 401;
+    private static final int REQ_LOC = 402;
 
     // Update check: version.json sits next to the APK on GitHub Pages and is edited with each release.
     private static final String APP_NAME = "Smile Food Admin";
@@ -87,6 +89,8 @@ public class MainActivity extends Activity {
     private boolean uiAlive;
     private boolean updateChecking;
     private AlertDialog updateDialog;
+    private String geoOrigin;
+    private GeolocationPermissions.Callback geoCallback;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -125,6 +129,7 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setUserAgentString(s.getUserAgentString() + " SmileFoodAdminApp/" + appVersionName());
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setGeolocationEnabled(true); // "Use my location" in the dashboard's area-message form
 
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
         web.setWebChromeClient(new WebChromeClient() {
@@ -132,6 +137,30 @@ public class MainActivity extends Activity {
             public void onProgressChanged(WebView view, int newProgress) {
                 bar.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
                 bar.setProgress(newProgress);
+            }
+
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                if (origin == null) {
+                    callback.invoke(null, false, false);
+                    return;
+                }
+                if (hasLocationPermission()) {
+                    callback.invoke(origin, true, false);
+                    return;
+                }
+                // Remember the page request; answer it once the admin allows (or refuses) location.
+                geoOrigin = origin;
+                geoCallback = callback;
+                try {
+                    requestPermissions(new String[]{
+                            android.Manifest.permission.ACCESS_FINE_LOCATION,
+                            android.Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOC);
+                } catch (Exception e) {
+                    geoOrigin = null;
+                    geoCallback = null;
+                    callback.invoke(origin, false, false);
+                }
             }
         });
 
@@ -336,9 +365,33 @@ public class MainActivity extends Activity {
         checkForUpdate(false);
     }
 
+    private boolean hasLocationPermission() {
+        try {
+            return checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                    || checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_LOC) {
+            boolean ok = hasLocationPermission();
+            GeolocationPermissions.Callback cb = geoCallback;
+            String origin = geoOrigin;
+            geoCallback = null;
+            geoOrigin = null;
+            if (cb != null) {
+                try { cb.invoke(origin, ok, false); } catch (Exception ignore) { }
+            }
+            if (!ok) {
+                Toast.makeText(this, "Location access is off — tap Location settings or type the coordinates in the form.",
+                        Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
         if (requestCode != REQ_NOTIF) return;
         boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
         if (granted) {

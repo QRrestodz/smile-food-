@@ -16,6 +16,7 @@ smile food/
 │   ├── i18n.js         English / French / Arabic texts
 │   ├── app.js          login, orders, status flow, polling, sound, print
 │   ├── menu.js         menu tab (categories, dishes, prices, supplements, labels)
+│   ├── messages.js     announcements tab (share announcements & area messages to customer apps)
 │   └── settings.js     settings tab (shop info, WhatsApp, ordering open/closed, zones)
 ├── admin-app/          Android app for the admin (source, build.ps1, SmileFoodAdmin.apk)
 ├── customer-app/       Android app for customers (source, build.ps1, SmileFood.apk)
@@ -23,6 +24,7 @@ smile food/
 │   ├── install.sql     schema.sql + seed.sql combined  ← paste this one file in Supabase
 │   ├── schema.sql      database tables, security rules, functions
     order-safety.sql  extra protection, trash, tracking codes, order editing (safe to re-run; already included in schema.sql / install.sql)
+    customer-messages.sql  customer announcements & area messages (safe to re-run; already included in schema.sql / install.sql)
 │   └── seed.sql        your current menu (14 categories, 93 dishes…)
 └── dev/
     ├── mock-server.mjs local fake Supabase for trying / developing without internet
@@ -209,6 +211,25 @@ recommended — serve it over `http(s)://`.
     currency, written address per language, GPS coordinates and Google Maps link.
   - **Delivery zones**: name (EN/FR/AR), fee, show/hide, delete, add. Fees and zones appear at
     checkout immediately.
+- **Announcements tab** (customer notifications — works with the customer Android app v1.3.0+)
+  - **Special events & announcements:** type an optional title (up to 80 characters) and a
+    message (up to 500 characters), tap **Share**. Every customer app that has notifications
+    allowed receives it as a notification within seconds — even when the app is closed.
+  - **Area message:** type an optional title and message, set the center latitude/longitude and
+    the area in km² (default `1` km² = a circle about 564 m in radius; allowed 0.01–100 km²).
+    **Restaurant location** fills the restaurant's saved coordinates, **Use my location** asks
+    the phone/browser for its position (in the admin Android app, allow location when asked),
+    or type the coordinates manually. A customer gets the notification once when their phone
+    is inside the circle (checked on the phone only — the customer's location is never sent to
+    any server).
+  - **Sent messages** list: each message shows Active / Stopped / Expired with its time, area
+    info and a **Map** link to the center. **Stop** pauses sending (customers who already got
+    it keep it), **Resume** sends it again, **Delete** removes it. Messages stay active for
+    30 days. Active messages are checked by the customer app every ~10 seconds.
+  - **Required one-time step:** in Supabase → **SQL Editor**, run
+    `supabase/customer-messages.sql` (creates the locked-down `customer_messages` table and
+    the feed/admin functions; safe to re-run; already included in `schema.sql` / `install.sql`).
+    If it was not run, the tab shows a message asking you to run it.
 - **Language**: EN / FR / AR buttons in the header (Arabic switches the whole dashboard to
   right-to-left). Your last language, tab and sound preference are remembered on that device.
 
@@ -258,6 +279,9 @@ The dashboard can be installed as a real app on Android (about 110 KB, Android 7
   when a newer version is published it shows an **Update available** dialog with **Update now**
   (opens the new APK download in the browser; install over the old app — your login and data
   stay) and **Later**. Offline or unchanged versions show nothing.
+- **Announcements tab location picker (v2.3.0+):** **Use my location** in the area-message form
+  works inside the app; the first time you tap it Android asks to allow location (approximate
+  is enough). The location is only used to fill the latitude/longitude fields.
 - **iPhone:** APK files don’t install on iOS — open the admin link in Safari and use
   *Share → Add to Home Screen* instead.
 - Source, build script and signing notes: `admin-app/README.md`. The signing key lives outside the
@@ -275,6 +299,20 @@ Customers can install the menu & online ordering as an app too (about 97 KB, And
   shows an **Update available** dialog with **Update now** (opens the APK download in the
   browser — install over the old app; your order history is kept) and **Later**. Offline or
   unchanged versions show nothing.
+- **Announcements & nearby offers (v1.3.0+):** on first launch the app asks to **Allow
+  notifications** and **Allow location**. It then keeps a quiet ongoing notification
+  (“Smile Food — Announcements & nearby offers are on”) and checks the restaurant's messages
+  every ~10 seconds, even when the app is closed or swiped away:
+  - **Announcements** from the dashboard's Announcements tab appear as notifications with the
+    phone's normal notification sound and vibration.
+  - **Area messages** appear once when the phone is inside the circle set in the dashboard.
+    Location is checked on the phone only and never sent to any server. If location is denied,
+    announcements still work but area offers do not.
+  - After allowing, a welcome notification confirms it works; keep alerts running by tapping
+    **Allow background** (and **Autostart** on Xiaomi/Huawei/Oppo/Vivo) when asked. If
+    permissions were denied, the app offers **Open settings** at most once a day.
+  - **Required one-time step on Supabase:** run `supabase/customer-messages.sql` (see the
+    Announcements tab above).
 - Same live site in a full-screen shell: no address bar, own icon (Smile Food), call buttons open
   the phone dialer, WhatsApp opens WhatsApp, map links open Google Maps, “No internet” page with
   *Try again*. Cart, order history and tracking work as on the website.
@@ -287,6 +325,7 @@ Customers can install the menu & online ordering as an app too (about 97 KB, And
 `versionCode` and `versionName` in both files, change the `notes` text if wanted, run
 `build.ps1` in that folder, commit and push. Apps running v1.2.0 / v2.2.0 or newer then ask
 users to update automatically; apps installed before that need one manual reinstall first.
+Current versions: customer app **1.3.0** (versionCode 4), admin app **2.3.0** (versionCode 11).
 
 ## 4. Menu & price edits — what’s possible
 

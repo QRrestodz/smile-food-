@@ -35,13 +35,14 @@ if (session && (!session.access_token || !session.refresh_token)) session = null
 
 const S = {
   dash: false,
-  tab: (function () { const v = load(TK); return (v === 'orders' || v === 'menu' || v === 'settings' || v === 'trash') ? v : 'orders'; })(),
+  tab: (function () { const v = load(TK); return (v === 'orders' || v === 'menu' || v === 'messages' || v === 'settings' || v === 'trash') ? v : 'orders'; })(),
   filter: 'active', search: '',
   sort: (function () { const v = load(OSK); return (v === 'old' || v === 'region') ? v : 'new'; })(),
   otype: (function () { const v = load(OTK); return (v === 'delivery' || v === 'pickup') ? v : 'all'; })(),
   orders: [], ordersLoaded: false, ordersErr: '', ordersSig: '', pendingCount: 0,
   seen: {}, freshIds: {}, busyOrder: null,
   trash: [], trashLoaded: false, trashErr: '', trashSig: '', trashBusy: false, trashDel: null, trashRetention: 3,
+  msgs: [], msgsLoaded: false, msgsErr: '', msgBusy: false, geoBusy: false, msgRowBusy: null,
   menu: { cats: [], groups: [], items: [], sups: [], labels: [], loaded: false },
   selCat: null, labelsOpen: false,
   settings: null, zones: [],
@@ -374,6 +375,7 @@ function enterDash() {
   S.orders = []; S.ordersLoaded = false; S.ordersErr = ''; S.ordersSig = '';
   S.seen = {}; S.freshIds = {}; S.pendingCount = 0; S.busyOrder = null;
   S.trash = []; S.trashLoaded = false; S.trashErr = ''; S.trashSig = ''; S.trashBusy = false; S.trashDel = null;
+  S.msgs = []; S.msgsLoaded = false; S.msgsErr = ''; S.msgBusy = false; S.geoBusy = false; S.msgRowBusy = null;
   S.menu = { cats: [], groups: [], items: [], sups: [], labels: [], loaded: false };
   S.selCat = null; S.settings = null; S.zones = []; S.loginErr = '';
   S.del = null; S.delBusy = false;
@@ -381,6 +383,7 @@ function enterDash() {
   loadSettings(true);
   loadOrders();
   loadTrash();
+  loadMessages(true);
   startPolling();
   openTab(S.tab, true);
 }
@@ -389,7 +392,7 @@ function enterDash() {
 function applyChrome() {
   if (!S.dash) return;
   $('hdSub').textContent = t('brandSub');
-  const tabs = [['orders', 'tabOrders'], ['menu', 'tabMenu'], ['settings', 'tabSettings'], ['trash', 'tabTrash']];
+  const tabs = [['orders', 'tabOrders'], ['menu', 'tabMenu'], ['messages', 'tabMessages'], ['settings', 'tabSettings'], ['trash', 'tabTrash']];
   $('tabs').innerHTML = tabs.map(function (x) {
     let badge = '';
     if (x[0] === 'orders') badge = '<span class="badge" id="tabBadge"' + (S.pendingCount ? '' : ' hidden') + '>' + S.pendingCount + '</span>';
@@ -421,7 +424,7 @@ function updateTitle() {
   document.title = (S.pendingCount ? '(' + S.pendingCount + ') ' : '') + 'Smile Food — ' + t('brandSub');
 }
 function setTab(tab) {
-  if (tab !== 'orders' && tab !== 'menu' && tab !== 'settings' && tab !== 'trash') return;
+  if (tab !== 'orders' && tab !== 'menu' && tab !== 'messages' && tab !== 'settings' && tab !== 'trash') return;
   store(TK, tab);
   openTab(tab, false);
 }
@@ -433,6 +436,7 @@ function openTab(tab, initial) {
   renderView();
   if (tab === 'orders') loadOrders();
   if (tab === 'trash') loadTrash();
+  if (tab === 'messages') loadMessages();
   if (tab === 'menu' && !S.menu.loaded) loadMenu();
   if (tab === 'settings' && !S.settings) loadSettings();
   if (initial) window.scrollTo(0, 0);
@@ -446,6 +450,8 @@ function renderView() {
   } else if (S.tab === 'trash') {
     v.innerHTML = trashViewHTML();
     S.trashSig = trashSig();
+  } else if (S.tab === 'messages') {
+    v.innerHTML = messagesHTML();
   } else if (S.tab === 'menu') {
     v.innerHTML = menuHTML();
   } else {
@@ -583,6 +589,7 @@ function setSort(v) {
 function manualRefresh() {
   loadOrders();
   loadTrash();
+  if (S.tab === 'messages') loadMessages();
   if (S.tab === 'menu') loadMenu();
   if (S.tab === 'settings') loadSettings();
 }
@@ -1320,6 +1327,7 @@ async function init() {
       unlockAudio();
       loadOrders();
       loadTrash();
+      loadMessages(true);
       if (S.tab === 'menu') loadMenu();
     }
   });

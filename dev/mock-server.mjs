@@ -45,6 +45,7 @@ function resetDb() {
     restaurant_settings: Array.isArray(SEED.restaurant_settings) ? structuredClone(SEED.restaurant_settings) : [structuredClone(SEED.restaurant_settings)],
     orders: [],
     order_items: [],
+    customer_messages: [],
     api_rate_limits: []
   };
   sessions = new Map();
@@ -489,6 +490,85 @@ async function rpcTrashEmpty(req, res) {
   return send(res, 200, { deleted: gone.size });
 }
 
+/* ---------------- customer announcements / area messages ---------------- */
+// Mirrors supabase/customer-messages.sql (table public.customer_messages + RPCs).
+const MSG_WINDOW_MS = 30 * 24 * 3600 * 1000;
+function msgCreatedMs(m) { return new Date(m.created_at).getTime(); }
+function msgPublic(m) {
+  const c = msgCreatedMs(m);
+  return {
+    id: m.id, kind: m.kind, title: m.title, body: m.body,
+    center_lat: m.center_lat, center_lng: m.center_lng,
+    area_km2: m.area_km2, radius_m: m.radius_m,
+    created_ms: c, expires_ms: c + MSG_WINDOW_MS
+  };
+}
+async function rpcCustomerMessagesFeed(req, res) {
+  const now = Date.now();
+  const messages = db.customer_messages
+    .filter((m) => m.active && msgCreatedMs(m) > now - MSG_WINDOW_MS)
+    .sort((a, b) => msgCreatedMs(b) - msgCreatedMs(a))
+    .slice(0, 50)
+    .map(msgPublic);
+  return send(res, 200, { now_ms: now, messages });
+}
+async function rpcAdminMessagesList(req, res) {
+  if (!isAdminReq(req)) return pgError(res, 'P0001', 'FORBIDDEN', 400);
+  const messages = db.customer_messages.slice()
+    .sort((a, b) => msgCreatedMs(b) - msgCreatedMs(a))
+    .slice(0, 100)
+    .map((m) => Object.assign(msgPublic(m), { active: m.active !== false }));
+  return send(res, 200, { now_ms: Date.now(), messages });
+}
+async function rpcAdminMessageCreate(req, res) {
+  if (!isAdminReq(req)) return pgError(res, 'P0001', 'FORBIDDEN', 400);
+  let body = {};
+  try { body = JSON.parse((await readBody(req)) || '{}'); } catch (e) {}
+  const kind = String(body.p_kind == null ? '' : body.p_kind).trim().toLowerCase();
+  const text = String(body.p_body == null ? '' : body.p_body).trim();
+  const title = body.p_title == null ? null : (String(body.p_title).trim() || null);
+  if (kind !== 'announcement' && kind !== 'geo') return pgError(res, 'P0001', 'BAD_REQUEST', 400);
+  if (text.length < 1 || text.length > 500) return pgError(res, 'P0001', 'BAD_BODY', 400);
+  if (title !== null && title.length > 80) return pgError(res, 'P0001', 'BAD_TITLE', 400);
+  let lat = null, lng = null, area = null, radius = null;
+  if (kind === 'geo') {
+    if (body.p_lat == null || body.p_lng == null) return pgError(res, 'P0001', 'BAD_LOCATION', 400);
+    lat = Number(body.p_lat); lng = Number(body.p_lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      return pgError(res, 'P0001', 'BAD_LOCATION', 400);
+    }
+    area = body.p_area_km2 == null ? 1 : Number(body.p_area_km2);
+    if (!Number.isFinite(area) || area < 0.01 || area > 100) return pgError(res, 'P0001', 'BAD_AREA', 400);
+    radius = Math.round(Math.sqrt(area / Math.PI) * 1000 * 10) / 10;
+  }
+  const row = {
+    id: crypto.randomUUID(), kind, title, body: text, active: true,
+    center_lat: lat, center_lng: lng, area_km2: area, radius_m: radius,
+    created_at: nowISO()
+  };
+  db.customer_messages.push(row);
+  return send(res, 200, Object.assign(msgPublic(row), { active: true }));
+}
+async function rpcAdminMessageSetActive(req, res) {
+  if (!isAdminReq(req)) return pgError(res, 'P0001', 'FORBIDDEN', 400);
+  let body = {};
+  try { body = JSON.parse((await readBody(req)) || '{}'); } catch (e) {}
+  const row = db.customer_messages.find((m) => m.id === String(body.p_id || ''));
+  if (!row) return pgError(res, 'P0001', 'NOT_FOUND', 400);
+  row.active = body.p_active === true;
+  return send(res, 200, Object.assign(msgPublic(row), { active: row.active }));
+}
+async function rpcAdminMessageDelete(req, res) {
+  if (!isAdminReq(req)) return pgError(res, 'P0001', 'FORBIDDEN', 400);
+  let body = {};
+  try { body = JSON.parse((await readBody(req)) || '{}'); } catch (e) {}
+  const id = String(body.p_id || '');
+  const i = db.customer_messages.findIndex((m) => m.id === id);
+  if (i < 0) return pgError(res, 'P0001', 'NOT_FOUND', 400);
+  db.customer_messages.splice(i, 1);
+  return send(res, 200, { deleted: 1 });
+}
+
 /* ---------------- REST tables ---------------- */
 function visibleRows(table, admin) {
   const rows = db[table] || [];
@@ -558,6 +638,11 @@ async function handleRest(req, res, url) {
     if (fn === 'trash_restore') return rpcTrashRestore(req, res);
     if (fn === 'trash_delete') return rpcTrashDelete(req, res);
     if (fn === 'trash_empty') return rpcTrashEmpty(req, res);
+    if (fn === 'customer_messages_feed') return rpcCustomerMessagesFeed(req, res);
+    if (fn === 'admin_messages_list') return rpcAdminMessagesList(req, res);
+    if (fn === 'admin_message_create') return rpcAdminMessageCreate(req, res);
+    if (fn === 'admin_message_set_active') return rpcAdminMessageSetActive(req, res);
+    if (fn === 'admin_message_delete') return rpcAdminMessageDelete(req, res);
     return pgError(res, 'PGRST202', 'Could not find the function ' + fn, 404);
   }
   const table = parts[2];
@@ -678,7 +763,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204, '');
   try {
     if (url.pathname === '/__mock/reset' && req.method === 'POST') { resetDb(); return send(res, 200, { ok: true }); }
-    if (url.pathname === '/__mock/state' && req.method === 'GET') return send(res, 200, { orders: db.orders.filter((o) => !o.deleted_at).length, trashed: db.orders.filter((o) => o.deleted_at).length, items: db.menu_items.length, sessions: sessions.size });
+    if (url.pathname === '/__mock/state' && req.method === 'GET') return send(res, 200, { orders: db.orders.filter((o) => !o.deleted_at).length, trashed: db.orders.filter((o) => o.deleted_at).length, items: db.menu_items.length, messages: db.customer_messages.length, sessions: sessions.size });
     if (url.pathname.startsWith('/auth/v1/')) return await handleAuth(req, res, url);
     if (url.pathname.startsWith('/rest/v1/')) return await handleRest(req, res, url);
     return serveStatic(req, res, url);

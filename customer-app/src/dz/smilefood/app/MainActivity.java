@@ -4,14 +4,18 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -33,11 +37,13 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 
 /**
  * Smile Food — customer app. Small Android wrapper around the online menu & ordering site.
  * Adds: phone dialer / WhatsApp / Google Maps links open in their apps, a friendly offline page
- * with Try again, progress bar, back button support, and an in-app update prompt.
+ * with Try again, progress bar, back button support, an in-app update prompt, and background
+ * notifications for announcements and area offers (CustomerAlertService).
  */
 public class MainActivity extends Activity {
 
@@ -51,6 +57,7 @@ public class MainActivity extends Activity {
     private static final String APK_URL = "https://qrrestodz.github.io/smile-food-/customer-app/SmileFood.apk";
     private static final String UPDATE_PREFS = "smilefood_update";
     private static final long UPDATE_CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L;
+    private static final int REQ_PERMS = 403;
 
     // Injected after every page load:
     //  - hide the "download Android app" card (we are already in the app)
@@ -154,12 +161,256 @@ public class MainActivity extends Activity {
             web.loadUrl(START_URL);
         }
 
+        setupCustomerAlerts();
         checkForUpdate(true);
+    }
+
+    /* ---------------- announcements & area-offer notifications ---------------- */
+
+    private void setupCustomerAlerts() {
+        CustomerAlertService.createChannels(this);
+        SharedPreferences sp = getSharedPreferences(CustomerAlertService.PREFS, MODE_PRIVATE);
+        // Start (or keep) the background watcher right away; harmless to call every time the app opens.
+        CustomerAlertService.start(this);
+        CustomerBootReceiver.schedule(this);
+        ensureAlertPermissions(sp);
+    }
+
+    /** Permissions needed: notifications (Android 13+) and location (for area offers). */
+    private String[] missingAlertPermissions() {
+        ArrayList<String> need = new ArrayList<>();
+        if (!CustomerAlertService.hasNotificationPermission(this)) {
+            need.add(android.Manifest.permission.POST_NOTIFICATIONS);
+        }
+        if (!CustomerAlertService.hasLocationPermission(this)) {
+            need.add(android.Manifest.permission.ACCESS_FINE_LOCATION);
+            need.add(android.Manifest.permission.ACCESS_COARSE_LOCATION);
+        }
+        return need.toArray(new String[0]);
+    }
+
+    private void ensureAlertPermissions(SharedPreferences sp) {
+        if (missingAlertPermissions().length == 0) {
+            onAlertsReady(sp);
+            return;
+        }
+        if (!sp.getBoolean("asked_perm", false)) {
+            sp.edit().putBoolean("asked_perm", true).apply();
+            showPermissionRationale();
+            return;
+        }
+        // Already asked before and still off: remind at most once a day (Settings shortcut).
+        long now = System.currentTimeMillis();
+        if (now - sp.getLong("perm_prompt", 0L) < 24L * 3600L * 1000L) return;
+        sp.edit().putLong("perm_prompt", now).apply();
+        showPermissionSettingsDialog();
+    }
+
+    private void showPermissionRationale() {
+        try {
+            new AlertDialog.Builder(this)
+                    .setTitle("Stay updated with Smile Food")
+                    .setMessage("Allow notifications to receive restaurant announcements and special offers.\n\n" +
+                            "Allow location so we can notify you when you enter an area where the restaurant " +
+                            "has a special message for you. Your location is checked on your phone only — " +
+                            "it is never sent to us.\n\nYou can change this later in phone Settings.")
+                    .setPositiveButton("Allow", new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface d, int w) { requestAlertPermissions(); }
+                    })
+                    .setNegativeButton("Not now", null)
+                    .show();
+        } catch (Exception ignore) {
+        }
+    }
+
+    private void requestAlertPermissions() {
+        String[] need = missingAlertPermissions();
+        if (need.length == 0) {
+            onAlertsReady(getSharedPreferences(CustomerAlertService.PREFS, MODE_PRIVATE));
+            return;
+        }
+        try {
+            requestPermissions(need, REQ_PERMS);
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not ask for permissions. You can allow them in phone Settings → Smile Food.",
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void showPermissionSettingsDialog() {
+        boolean notifOff = !CustomerAlertService.hasNotificationPermission(this);
+        boolean locOff = !CustomerAlertService.hasLocationPermission(this);
+        StringBuilder msg = new StringBuilder("To get the most from Smile Food, turn on:\n\n");
+        if (notifOff) msg.append("• Notifications — restaurant announcements and special offers.\n");
+        if (locOff) msg.append("• Location — offers shown when you enter a special area (your location is never sent to us).\n");
+        final boolean onlyNotif = notifOff && !locOff;
+        try {
+            new AlertDialog.Builder(this)
+                    .setTitle("Turn on Smile Food alerts")
+                    .setMessage(msg.toString().trim())
+                    .setPositiveButton("Open settings", new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface d, int w) {
+                            if (onlyNotif) openNotificationSettings(); else openAppDetailsSettings();
+                        }
+                    })
+                    .setNegativeButton("Later", null)
+                    .show();
+        } catch (Exception ignore) {
+        }
+    }
+
+    private void onAlertsReady(SharedPreferences sp) {
+        CustomerAlertService.start(this);
+        CustomerBootReceiver.schedule(this);
+        if (CustomerAlertService.hasNotificationPermission(this) && !sp.getBoolean("welcome_shown", false)) {
+            sp.edit().putBoolean("welcome_shown", true).apply();
+            CustomerAlertService.postWelcome(this);
+            Toast.makeText(this, "Notifications are on — you'll get announcements and nearby offers here.",
+                    Toast.LENGTH_LONG).show();
+        }
+        ensureBatteryExemption(sp);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQ_PERMS) return;
+        SharedPreferences sp = getSharedPreferences(CustomerAlertService.PREFS, MODE_PRIVATE);
+        boolean notif = CustomerAlertService.hasNotificationPermission(this);
+        boolean loc = CustomerAlertService.hasLocationPermission(this);
+        if (notif) {
+            onAlertsReady(sp);
+            if (!loc) {
+                Toast.makeText(this, "Announcements are on. Allow location in Settings to get offers when you enter an area.",
+                        Toast.LENGTH_LONG).show();
+            }
+        } else {
+            sp.edit().putLong("perm_prompt", System.currentTimeMillis()).apply();
+            Toast.makeText(this, "Notifications are off. You can turn them on in phone Settings → Smile Food.",
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /* ---------------- keep the background watcher alive ---------------- */
+
+    private boolean isIgnoringBattery() {
+        try {
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            return pm == null || pm.isIgnoringBatteryOptimizations(getPackageName());
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    private void ensureBatteryExemption(SharedPreferences sp) {
+        if (!CustomerAlertService.hasNotificationPermission(this)) return;
+        if (isIgnoringBattery()) {
+            sp.edit().putBoolean("batt_ok", true).apply();
+            return;
+        }
+        sp.edit().putBoolean("batt_ok", false).apply();
+        long now = System.currentTimeMillis();
+        if (now - sp.getLong("batt_prompt", 0L) < 6L * 3600L * 1000L) return; // ask at most every 6 hours
+        sp.edit().putLong("batt_prompt", now).apply();
+        try {
+            new AlertDialog.Builder(this)
+                    .setTitle("Keep offers & announcements coming")
+                    .setMessage("Your phone can stop background apps to save battery, which stops Smile Food " +
+                            "from checking for announcements and area offers when the app is closed.\n\n" +
+                            "Tap Allow background and choose Allow / Unrestricted. On Xiaomi, Huawei, Oppo " +
+                            "or Vivo also tap Autostart and turn Smile Food on.")
+                    .setPositiveButton("Allow background", new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface d, int w) { requestBatteryExemption(); }
+                    })
+                    .setNeutralButton("Autostart", new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface d, int w) { openAutostartSettings(); }
+                    })
+                    .setNegativeButton("Later", null)
+                    .show();
+        } catch (Exception ignore) {
+        }
+    }
+
+    private void requestBatteryExemption() {
+        try {
+            Intent i = new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+        } catch (Exception e) {
+            openAppDetailsSettings();
+        }
+    }
+
+    private void openAppDetailsSettings() {
+        try {
+            Intent i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception ignore) {
+        }
+    }
+
+    private void openNotificationSettings() {
+        try {
+            Intent i = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception e) {
+            openAppDetailsSettings();
+        }
+    }
+
+    private void openAutostartSettings() {
+        String[][] list = {
+                {"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"},
+                {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
+                {"com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"},
+                {"com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"},
+                {"com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"},
+                {"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"},
+                {"com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"},
+                {"com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"},
+                {"com.samsung.android.sm_cn", "com.samsung.android.sm.ui.battery.BatteryActivity"}
+        };
+        for (String[] c : list) {
+            try {
+                Intent i = new Intent();
+                i.setComponent(new ComponentName(c[0], c[1]));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                if (i.resolveActivity(getPackageManager()) != null) {
+                    startActivity(i);
+                    return;
+                }
+            } catch (Exception ignore) {
+            }
+        }
+        openAppDetailsSettings();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        try {
+            SharedPreferences sp = getSharedPreferences(CustomerAlertService.PREFS, MODE_PRIVATE);
+            boolean notif = CustomerAlertService.hasNotificationPermission(this);
+            if (notif && !sp.getBoolean("welcome_shown", false)) {
+                // Came back from system settings after allowing notifications.
+                onAlertsReady(sp);
+            } else if (notif && isIgnoringBattery() && !sp.getBoolean("batt_ok", false)) {
+                // Just came back from allowing background usage -> confirm.
+                sp.edit().putBoolean("batt_ok", true).apply();
+                CustomerAlertService.start(this);
+                CustomerAlertService.postBackgroundReady(this);
+                Toast.makeText(this, "Background alerts enabled — you'll get announcements and area offers when the app is closed.",
+                        Toast.LENGTH_LONG).show();
+            } else if (sp.getBoolean("welcome_shown", false) && !CustomerAlertService.hasLocationPermission(this)) {
+                // Permission may have been granted in Settings while the app was in the background.
+                CustomerAlertService.start(this);
+            }
+        } catch (Exception ignore) {
+        }
         checkForUpdate(false);
     }
 

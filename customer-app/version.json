@@ -1,5 +1,5 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2.0",
-  "notes": "Adds automatic update alerts and the new app icon."
+  "versionCode": 4,
+  "versionName": "1.3.0",
+  "notes": "New: get restaurant announcements and special offers as notifications — including offers shown when you enter a special area. Allow notifications and location when asked."
 }
