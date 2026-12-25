@@ -146,7 +146,7 @@ const D = {
     msgSentTitle: 'Sent messages', noMessages: 'No messages yet.',
     msgKindAnn: 'Announcement', msgKindGeo: 'Area', msgActive: 'Active', msgStopped: 'Stopped', msgExpired: 'Expired',
     msgStop: 'Stop', msgResume: 'Resume', msgMap: 'Map', msgGeoMeta: '{km} km² · radius ≈ {m} m',
-    confirmDelMsg: 'Delete this message? Customers who already received it keep it in their notification history.',
+    confirmDelMsg: 'Delete this message? It disappears from customers’ notification bar and in-app Alerts history within seconds.',
     msgBadInput: 'Please type a message (up to 500 characters, title up to 80).',
     msgErr: 'Could not update messages. Check your connection and try again.',
     msgNeedSql: 'Announcements are not set up in Supabase yet. Run supabase/customer-messages.sql once in the SQL Editor, then try again.'
@@ -297,7 +297,7 @@ const D = {
     msgSentTitle: 'Messages envoyés', noMessages: 'Aucun message pour l’instant.',
     msgKindAnn: 'Annonce', msgKindGeo: 'Zone', msgActive: 'Actif', msgStopped: 'Arrêté', msgExpired: 'Expiré',
     msgStop: 'Arrêter', msgResume: 'Reprendre', msgMap: 'Carte', msgGeoMeta: '{km} km² · rayon ≈ {m} m',
-    confirmDelMsg: 'Supprimer ce message ? Les clients qui l’ont déjà reçu le gardent dans leur historique de notifications.',
+    confirmDelMsg: 'Supprimer ce message ? Il disparaît de la barre de notifications et de l’historique des alertes des clients en quelques secondes.',
     msgBadInput: 'Saisissez un message (500 caractères max, titre 80 max).',
     msgErr: 'Impossible de mettre à jour les messages. Vérifiez votre connexion et réessayez.',
     msgNeedSql: 'Les annonces ne sont pas encore configurées dans Supabase. Exécutez supabase/customer-messages.sql une fois dans l’éditeur SQL, puis réessayez.'
@@ -448,7 +448,7 @@ const D = {
     msgSentTitle: 'الرسائل المُرسلة', noMessages: 'لا توجد رسائل بعد.',
     msgKindAnn: 'إعلان', msgKindGeo: 'منطقة', msgActive: 'نشطة', msgStopped: 'متوقفة', msgExpired: 'منتهية',
     msgStop: 'إيقاف', msgResume: 'استئناف', msgMap: 'الخريطة', msgGeoMeta: '{km} كم² · نصف القطر ≈ {m} م',
-    confirmDelMsg: 'حذف هذه الرسالة؟ الزبائن الذين استلموها سابقاً تبقى في سجل إشعاراتهم.',
+    confirmDelMsg: 'حذف هذه الرسالة؟ ستختفي من شريط إشعارات الزبائن ومن سجل التنبيهات في التطبيق خلال ثوانٍ.',
     msgBadInput: 'اكتبوا رسالة (500 حرف كأقصى حد، العنوان 80 حرفاً كأقصى حد).',
     msgErr: 'تعذّر تحديث الرسائل. تحققوا من الاتصال وحاولوا مجدداً.',
     msgNeedSql: 'الإعلانات غير مهيأة بعد في Supabase. شغّلوا ملف supabase/customer-messages.sql مرة واحدة في محرر SQL ثم حاولوا مجدداً.'

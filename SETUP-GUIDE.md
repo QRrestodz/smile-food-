@@ -223,9 +223,10 @@ recommended — serve it over `http(s)://`.
     is inside the circle (checked on the phone only — the customer's location is never sent to
     any server).
   - **Sent messages** list: each message shows Active / Stopped / Expired with its time, area
-    info and a **Map** link to the center. **Stop** pauses sending (customers who already got
-    it keep it), **Resume** sends it again, **Delete** removes it. Messages stay active for
-    30 days. Active messages are checked by the customer app every ~10 seconds.
+    info and a **Map** link to the center. **Stop** pauses sending and removes the message
+    from customers' notification bar and in-app Alerts history within ~10 seconds (same for
+    **Delete**); **Resume** sends it again. Messages stay active for 30 days. Active messages
+    are checked by the customer app every ~10 seconds.
   - **Required one-time step:** in Supabase → **SQL Editor**, run
     `supabase/customer-messages.sql` (creates the locked-down `customer_messages` table and
     the feed/admin functions; safe to re-run; already included in `schema.sql` / `install.sql`).
@@ -278,9 +279,11 @@ The dashboard can be installed as a real app on Android (about 110 KB, Android 7
   - The order feed returns only order number, total, type, currency and creation time (no
     customer name/phone/address).
 - **Automatic update prompt (v2.2.0+):** on opening the app it checks `admin-app/version.json`;
-  when a newer version is published it shows an **Update available** dialog with **Update now**
-  (opens the new APK download in the browser; install over the old app — your login and data
-  stay) and **Later**. Offline or unchanged versions show nothing.
+  when a newer version is published it shows a branded **Update available** card (v2.4.0+:
+  deep-red header with the restaurant logo, gold **Update now** button) — **Update now** opens
+  the new APK download in the browser (install over the old app — your login and data stay)
+  and **Later** closes it. Offline or unchanged versions show nothing. The notification and
+  battery prompts and short permission messages use the same branded style (v2.4.0+).
 - **Announcements tab location picker (v2.3.0+):** **Use my location** in the area-message form
   works inside the app; the first time you tap it Android asks to allow location (approximate
   is enough). The location is only used to fill the latitude/longitude fields.
@@ -298,9 +301,24 @@ Customers can install the menu & online ordering as an app too (about 97 KB, And
 - **New icon (v1.1.0):** a smiling chef hat in cream and gold on a deep red background — bold,
   high contrast and easy to spot on the home screen.
 - **Automatic update prompt (v1.2.0+):** when a newer version is published, opening the app
-  shows an **Update available** dialog with **Update now** (opens the APK download in the
-  browser — install over the old app; your order history is kept) and **Later**. Offline or
+  shows a **branded Update available card** (v1.4.0+: deep-red header with the restaurant
+  logo, gold **Update now** button) — **Update now** opens the APK download in the browser
+  (install over the old app; your order history is kept) and **Later** closes it. Offline or
   unchanged versions show nothing.
+- **Notification history (v1.4.0+):** a **bell button** (**Alerts** / **Alertes** /
+  **التنبيهات**) sits in the header of the welcome page and of the menu. Tapping it opens the
+  in-app notification history: every announcement and nearby offer the customer received,
+  still readable even if they swiped it away or cleared the notification bar by mistake.
+  - When the restaurant **stops or deletes** the message in the dashboard (or it expires
+    after 30 days), it **disappears from the history within ~10 seconds** — and any copy
+    still in the notification bar is removed too. **Resume** sends it again.
+  - The history is stored on the phone only and is shown in the site's language (EN / FR /
+    AR, right-to-left in Arabic). When it is empty it shows an “No notifications yet” card.
+- **Branded dialogs & message bars (v1.4.0+):** the **Update available**, permission and
+  background/battery prompts, and short permission messages now use the Smile Food design —
+  rounded cream card, deep-red header with the restaurant logo, serif title, gold primary
+  button and outlined secondary buttons; short messages slide in as rounded coloured bars at
+  the bottom instead of plain system toasts.
 - **Announcements & nearby offers (v1.3.0+):** on first launch the app asks to **Allow
   notifications** and **Allow location**. It then keeps a quiet ongoing notification
   (“Smile Food — Announcements & nearby offers are on”) and checks the restaurant's messages
@@ -329,7 +347,7 @@ Customers can install the menu & online ordering as an app too (about 97 KB, And
 `versionCode` and `versionName` in both files, change the `notes` text if wanted, run
 `build.ps1` in that folder, commit and push. Apps running v1.2.0 / v2.2.0 or newer then ask
 users to update automatically; apps installed before that need one manual reinstall first.
-Current versions: customer app **1.3.1** (versionCode 5), admin app **2.3.1** (versionCode 12).
+Current versions: customer app **1.4.0** (versionCode 6), admin app **2.4.0** (versionCode 13).
 
 ## 4. Menu & price edits — what’s possible
 

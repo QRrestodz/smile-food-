@@ -12,6 +12,11 @@ Announcements tab's area-message form — never sent to the server).
 What the app adds on top of opening the site in a browser:
 
 - its own icon + launch screen (no address bar) — looks and feels like a native app
+- **Branded dialogs & message bars (v2.4.0+):** the **Update available** prompt, the
+  notification and battery prompts and short permission messages use the Smile Food design —
+  rounded cream card, deep-red gradient header with the restaurant logo, serif title, gold
+  primary button and outlined secondary buttons; short status messages appear as rounded
+  coloured bars at the bottom instead of plain system toasts.
 - **Branded notifications (v2.3.1+):** the status bar shows the restaurant logo as a white
   silhouette (the chef-hat smiley — Android only allows single-colour status icons) and the
   notification shade shows the full-colour restaurant logo as the large icon
@@ -90,8 +95,10 @@ The dashboard has a new **Announcements** tab (`../admin/messages.js`, texts in
   get the notification when their phone enters the circle (checked on the phone; location is
   never sent to the server).
 - **Sent messages** list: Active / Stopped / Expired, **Stop** / **Resume**, **Delete**, **Map**.
-  Messages stay active for 30 days. Already-delivered notifications remain in customers'
-  notification history after Stop / Delete.
+  Messages stay active for 30 days. **Stop** or **Delete** removes the message from the public
+  feed, so within ~10 seconds it also disappears from customers' notification bar and from the
+  in-app Alerts history (any copy still shown is cancelled); **Resume** sends it again and
+  customers are notified again.
 
 **Server side:** `../supabase/customer-messages.sql` creates the locked-down table
 `public.customer_messages` and the functions `customer_messages_feed` (public, read-only feed
@@ -135,6 +142,8 @@ admin-app/
 │   ├── MainActivity.java        WebView wrapper (print, external links, offline page, permission prompts, geolocation)
 │   ├── OrderWatchService.java   foreground service: polls the order feed every 3 s + notifications
 │   ├── WatchApi.java            HTTPS call to the Supabase RPC public.watch_orders (plain HttpClient)
+│   ├── BrandUi.java             shared brand colours, shapes, circular logo crop and rounded message bar
+│   ├── BrandDialog.java         branded dialog (update / notification / battery prompts)
 │   ├── BootReceiver.java        restarts the watcher after reboot / app update + 15-min watchdog
 │   └── TestAlertReceiver.java   "Test sound" action on the ongoing notification
 ├── res/mipmap-*/ic_launcher.png launcher icons (also the notification large icon)

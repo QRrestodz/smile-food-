@@ -16,6 +16,19 @@ What the app adds on top of the website:
 - **Branded notifications (v1.3.1+):** the status bar shows the restaurant logo as a white
   silhouette (the chef-hat smiley — Android only allows single-colour status icons) and the
   notification shade shows the full-colour restaurant logo as the large icon
+- **Notifications history (v1.4.0+):** a bell button (**Alerts** / **Alertes** / **التنبيهات**)
+  in the welcome and menu headers opens the in-app notification history (EN / FR / AR, RTL in
+  Arabic). It lists every announcement and nearby offer that was shown to the customer —
+  even after they swiped it away or cleared the notification bar. The list is stored on the
+  phone only and stays in sync with the restaurant's live feed: **when the restaurant stops or
+  deletes a message (or it expires after 30 days), it disappears from the history within
+  ~10 seconds** and any copy still in the notification bar is removed. Already-delivered
+  messages are not re-sent after an app update; Resume sends a stopped message again.
+- **Branded dialogs & message bars (v1.4.0+):** the **Update available** prompt, the
+  permission and background prompts and permission messages use the Smile Food design —
+  rounded cream card, deep-red gradient header with the restaurant logo, serif title, gold
+  primary button and outlined secondary buttons; short status messages appear as rounded
+  coloured bars at the bottom instead of plain system toasts.
 - **Announcements & nearby offers (v1.3.0+):** background notifications from the restaurant
   (see below)
 - **Call us** numbers open the phone dialer, **WhatsApp** opens WhatsApp, map links open Maps
@@ -54,6 +67,14 @@ location updates:
 - **One-time setup on Supabase:** run `../supabase/customer-messages.sql` once in the SQL
   Editor (safe to re-run; included in `schema.sql` / `install.sql`). Without it the ongoing
   notification says *“Alerts need setup”*.
+- **Notification history (`AlertHistory`, v1.4.0+):** every message shown as a notification is
+  also saved on the phone (SharedPreferences `sf_customer_alerts` key `history_v1`, newest
+  first, max 100). On every successful poll the service prunes entries whose ID is no longer
+  in the public feed (stopped / deleted / expired by the restaurant), cancels any notification
+  still in the bar for those IDs and forgets their `notified` marker so a resumed message
+  alerts again. On the first run after updating, still-active messages that were already
+  notified by an older version are added to the history. Opened from the bell button in the
+  site header (`AndroidApp.openHistory(lang)` bridge → `HistoryActivity`).
 - The feed only returns active messages from the last 30 days (max 50): id, kind, title, body,
   center coordinates, area/radius and timestamps.
 
@@ -80,9 +101,13 @@ pwsh -File build.ps1            # -> SmileFood.apk
 customer-app/
 ├── AndroidManifest.xml                 permissions, CustomerAlertService, CustomerBootReceiver
 ├── src/dz/smilefood/app/
-│   ├── MainActivity.java               WebView wrapper (links, offline page, update prompt, permissions flow)
-│   ├── CustomerAlertService.java       foreground service: polls the feed every 10 s + location checks + notifications
+│   ├── MainActivity.java               WebView wrapper (links, offline page, update prompt, branded dialogs, openHistory bridge)
+│   ├── CustomerAlertService.java       foreground service: polls the feed every 10 s + location checks + notifications + history sync
 │   ├── AlertApi.java                   HTTPS call to the Supabase RPC public.customer_messages_feed
+│   ├── AlertHistory.java               on-phone notification history store (SharedPreferences, synced with the feed)
+│   ├── HistoryActivity.java            in-app Alerts history screen (EN / FR / AR, RTL in Arabic) + empty state
+│   ├── BrandUi.java                    shared brand colours, shapes, circular logo crop and rounded message bar
+│   ├── BrandDialog.java                branded dialog (update / permission / battery prompts)
 │   └── CustomerBootReceiver.java       restarts the watcher after reboot / app update + 15-min watchdog
 ├── res/mipmap-*/ic_launcher.png        launcher icons (also the notification large icon)
 ├── res/drawable-*/ic_stat_smile.png    notification status-bar logo (white silhouette of the logo)

@@ -2,7 +2,6 @@ package dz.smilefood.admin;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
@@ -88,7 +87,9 @@ public class MainActivity extends Activity {
     private ProgressBar bar;
     private boolean uiAlive;
     private boolean updateChecking;
-    private AlertDialog updateDialog;
+    private BrandDialog updateDialog;
+    private BrandDialog brandDialog;
+    private static final int TOAST_BOTTOM_DP = 26;
     private String geoOrigin;
     private GeolocationPermissions.Callback geoCallback;
 
@@ -234,6 +235,16 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Shows one branded dialog at a time (notification / battery prompts). */
+    private void showBrand(BrandDialog.Options o) {
+        if (isFinishing() || (Build.VERSION.SDK_INT >= 17 && isDestroyed())) return;
+        try {
+            if (brandDialog != null && brandDialog.isShowing()) brandDialog.dismiss();
+        } catch (Exception ignore) {
+        }
+        brandDialog = BrandDialog.show(this, o);
+    }
+
     private void ensureBatteryExemption(SharedPreferences sp) {
         if (isIgnoringBattery()) {
             sp.edit().putBoolean("batt_ok", true).apply();
@@ -245,20 +256,22 @@ public class MainActivity extends Activity {
         if (now - last < 6L * 3600L * 1000L) return; // ask at most every 6 hours
         sp.edit().putLong("batt_prompt", now).apply();
         try {
-            new AlertDialog.Builder(this)
-                    .setTitle("Keep order alerts running")
-                    .setMessage("Your phone can stop background apps to save battery, which stops new-order " +
-                            "alerts when the app is closed.\n\nTap Allow background and choose Allow / " +
-                            "Unrestricted. On Xiaomi, Huawei, Oppo or Vivo also tap Autostart and turn " +
-                            "Smile Food Admin on.")
-                    .setPositiveButton("Allow background", new DialogInterface.OnClickListener() {
-                        @Override public void onClick(DialogInterface d, int w) { requestBatteryExemption(); }
-                    })
-                    .setNeutralButton("Autostart", new DialogInterface.OnClickListener() {
-                        @Override public void onClick(DialogInterface d, int w) { openAutostartSettings(); }
-                    })
-                    .setNegativeButton("Later", null)
-                    .show();
+            BrandDialog.Options o = new BrandDialog.Options();
+            o.titleText = "Keep order alerts running";
+            o.messageText = "Your phone can stop background apps to save battery, which stops new-order " +
+                    "alerts when the app is closed.\n\nTap Allow background and choose Allow / " +
+                    "Unrestricted. On Xiaomi, Huawei, Oppo or Vivo also tap Autostart and turn " +
+                    "Smile Food Admin on.";
+            o.primary = "Allow background";
+            o.onPrimary = new Runnable() {
+                @Override public void run() { requestBatteryExemption(); }
+            };
+            o.secondary = "Autostart";
+            o.onSecondary = new Runnable() {
+                @Override public void run() { openAutostartSettings(); }
+            };
+            o.neutral = "Later";
+            showBrand(o);
         } catch (Exception ignore) {
         }
     }
@@ -312,15 +325,16 @@ public class MainActivity extends Activity {
 
     private void showNotifSettingsDialog() {
         try {
-            new AlertDialog.Builder(this)
-                    .setTitle("Allow notifications")
-                    .setMessage("Notifications are turned off. Turn them on so the app can alert you with sound " +
-                            "and vibration when a new order arrives — even when the app is closed.")
-                    .setPositiveButton("Open settings", new DialogInterface.OnClickListener() {
-                        @Override public void onClick(DialogInterface d, int w) { openNotificationSettings(); }
-                    })
-                    .setNegativeButton("Not now", null)
-                    .show();
+            BrandDialog.Options o = new BrandDialog.Options();
+            o.titleText = "Allow notifications";
+            o.messageText = "Notifications are turned off. Turn them on so the app can alert you with sound " +
+                    "and vibration when a new order arrives — even when the app is closed.";
+            o.primary = "Open settings";
+            o.onPrimary = new Runnable() {
+                @Override public void run() { openNotificationSettings(); }
+            };
+            o.secondary = "Not now";
+            showBrand(o);
         } catch (Exception ignore) {
         }
     }
@@ -358,8 +372,8 @@ public class MainActivity extends Activity {
                 sp.edit().putBoolean("batt_ok", true).apply();
                 OrderWatchService.start(this);
                 OrderWatchService.postTestAlert(this);
-                Toast.makeText(this, "Background alerts enabled — you will get new orders when the app is closed.",
-                        Toast.LENGTH_LONG).show();
+                BrandUi.toast(this, "Background alerts enabled — you will get new orders when the app is closed.",
+                        true, TOAST_BOTTOM_DP);
             }
         }
         checkForUpdate(false);
@@ -387,8 +401,8 @@ public class MainActivity extends Activity {
                 try { cb.invoke(origin, ok, false); } catch (Exception ignore) { }
             }
             if (!ok) {
-                Toast.makeText(this, "Location access is off — tap Location settings or type the coordinates in the form.",
-                        Toast.LENGTH_LONG).show();
+                BrandUi.toast(this, "Location access is off — tap Location settings or type the coordinates in the form.",
+                        false, TOAST_BOTTOM_DP);
             }
             return;
         }
@@ -398,8 +412,8 @@ public class MainActivity extends Activity {
             OrderWatchService.start(this);
             getSharedPreferences(OrderWatchService.PREFS, MODE_PRIVATE).edit().putBoolean("test_v6", true).apply();
             OrderWatchService.postTestAlert(this);
-            Toast.makeText(this, "Order alerts are on — new orders will ring even when the app is closed.",
-                    Toast.LENGTH_LONG).show();
+            BrandUi.toast(this, "Order alerts are on — new orders will ring even when the app is closed.",
+                    true, TOAST_BOTTOM_DP);
         } else {
             showNotifSettingsDialog();
         }
@@ -427,6 +441,10 @@ public class MainActivity extends Activity {
         if (updateDialog != null) {
             try { updateDialog.dismiss(); } catch (Exception ignore) { }
             updateDialog = null;
+        }
+        if (brandDialog != null) {
+            try { brandDialog.dismiss(); } catch (Exception ignore) { }
+            brandDialog = null;
         }
         if (web != null) {
             web.removeJavascriptInterface("AndroidApp");
@@ -535,20 +553,19 @@ public class MainActivity extends Activity {
             msg.append("Tap Update now to download the new version, then open the downloaded file to install it. Your data is kept.");
 
             final String updateUrl = APK_URL + "?v=" + remoteCode;
-            updateDialog = new AlertDialog.Builder(this)
-                    .setTitle("Update available")
-                    .setMessage(msg.toString())
-                    .setPositiveButton("Update now", new DialogInterface.OnClickListener() {
-                        @Override public void onClick(DialogInterface d, int w) {
-                            openExternalUrl(Uri.parse(updateUrl));
-                        }
-                    })
-                    .setNegativeButton("Later", null)
-                    .create();
+            BrandDialog.Options o = new BrandDialog.Options();
+            o.kickerText = remoteName.isEmpty() ? "Smile Food Admin" : "New version · " + remoteName;
+            o.titleText = "Update available";
+            o.messageText = msg.toString();
+            o.primary = "Update now";
+            o.onPrimary = new Runnable() {
+                @Override public void run() { openExternalUrl(Uri.parse(updateUrl)); }
+            };
+            o.secondary = "Later";
+            updateDialog = BrandDialog.show(this, o);
             updateDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
                 @Override public void onDismiss(DialogInterface d) { updateDialog = null; }
             });
-            updateDialog.show();
         } catch (Exception ignore) {
         }
     }
@@ -588,7 +605,7 @@ public class MainActivity extends Activity {
             PrintDocumentAdapter adapter = web.createPrintDocumentAdapter(job);
             pm.print(job, adapter, new PrintAttributes.Builder().build());
         } catch (Exception e) {
-            Toast.makeText(this, "Print is not available on this device", Toast.LENGTH_SHORT).show();
+            BrandUi.toast(this, "Print is not available on this device", false, TOAST_BOTTOM_DP);
         }
     }
 
@@ -598,7 +615,7 @@ public class MainActivity extends Activity {
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "No app can open this link", Toast.LENGTH_SHORT).show();
+            BrandUi.toast(this, "No app can open this link", false, TOAST_BOTTOM_DP);
         } catch (Exception e) {
             // ignore any other intent error
         }

@@ -32,9 +32,11 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Customer announcements & area-offer watcher.
@@ -52,6 +54,10 @@ import java.util.Map;
  * is locked. CustomerBootReceiver + a 15-minute watchdog alarm restart it after a
  * reboot or if the phone stops it. Notified message IDs are stored on the phone,
  * so each message alerts once.
+ *
+ * Every notified message is also saved to the on-phone history (AlertHistory) so customers can
+ * re-read it after clearing the notification bar; each poll drops history entries (and their
+ * notifications) that the restaurant deleted / stopped, since they leave the feed.
  */
 public class CustomerAlertService extends Service {
 
@@ -464,6 +470,13 @@ public class CustomerAlertService extends Service {
 
         feed = snap.messages;
 
+        // Keep the on-phone history + notification bar in sync with what the restaurant still
+        // has active: deleted / stopped / expired messages leave the feed and disappear here.
+        Set<String> activeIds = new HashSet<>();
+        for (AlertApi.Message m : snap.messages) activeIds.add(m.id);
+        syncWithFeed(activeIds);
+        AlertHistory.backfill(this, snap.messages, new HashSet<>(notified.keySet()));
+
         // 1. Announcements
         boolean changed = false;
         for (AlertApi.Message m : snap.messages) {
@@ -487,6 +500,43 @@ public class CustomerAlertService extends Service {
         // 2. Area messages — checked against the last fresh fix (and on every new fix).
         Location loc = cachedLocation(sp);
         if (loc != null) checkGeo(loc);
+    }
+
+    /**
+     * Drops history entries and notified markers for messages that are no longer in the feed
+     * (the restaurant stopped or deleted them, or they expired) and removes any of their
+     * notifications still sitting in the notification bar.
+     */
+    private void syncWithFeed(Set<String> activeIds) {
+        SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+        boolean histChanged = false;
+        synchronized (AlertHistory.class) {
+            List<AlertHistory.Item> all = AlertHistory.load(sp);
+            List<AlertHistory.Item> kept = new ArrayList<>();
+            for (AlertHistory.Item h : all) {
+                if (h != null && activeIds.contains(h.id)) {
+                    kept.add(h);
+                } else if (h != null) {
+                    histChanged = true;
+                    try {
+                        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                        if (nm != null) nm.cancel(alertId(h.id));
+                    } catch (Exception ignore) {
+                    }
+                }
+            }
+            if (histChanged) AlertHistory.save(sp, kept);
+        }
+        if (histChanged) AlertHistory.notifyChanged(this);
+
+        boolean nChanged = false;
+        for (Iterator<Map.Entry<String, Long>> it = notified.entrySet().iterator(); it.hasNext(); ) {
+            if (!activeIds.contains(it.next().getKey())) {
+                it.remove();
+                nChanged = true;
+            }
+        }
+        if (nChanged) saveNotified();
     }
 
     private Location cachedLocation(SharedPreferences sp) {
@@ -566,6 +616,7 @@ public class CustomerAlertService extends Service {
 
             Notification.Builder b = buildAlert(ctx, title, body, when, alertId(m.id));
             nm.notify(alertId(m.id), b.build());
+            AlertHistory.record(ctx, m); // keep it in the in-app history (survives swiping the notification)
             return true;
         } catch (Exception e) {
             Log.w(TAG, "notifyMessage: " + e);

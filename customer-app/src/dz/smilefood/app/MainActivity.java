@@ -2,7 +2,6 @@ package dz.smilefood.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
@@ -77,7 +76,9 @@ public class MainActivity extends Activity {
     private ProgressBar bar;
     private boolean uiAlive;
     private boolean updateChecking;
-    private AlertDialog updateDialog;
+    private BrandDialog updateDialog;
+    private BrandDialog brandDialog;
+    private static final int TOAST_BOTTOM_DP = 134; // above the site's fixed call bar + order FAB
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -206,19 +207,30 @@ public class MainActivity extends Activity {
         showPermissionSettingsDialog();
     }
 
+    /** Shows one branded dialog at a time (permission / battery prompts). */
+    private void showBrand(BrandDialog.Options o) {
+        if (isFinishing() || (Build.VERSION.SDK_INT >= 17 && isDestroyed())) return;
+        try {
+            if (brandDialog != null && brandDialog.isShowing()) brandDialog.dismiss();
+        } catch (Exception ignore) {
+        }
+        brandDialog = BrandDialog.show(this, o);
+    }
+
     private void showPermissionRationale() {
         try {
-            new AlertDialog.Builder(this)
-                    .setTitle("Stay updated with Smile Food")
-                    .setMessage("Allow notifications to receive restaurant announcements and special offers.\n\n" +
-                            "Allow location so we can notify you when you enter an area where the restaurant " +
-                            "has a special message for you. Your location is checked on your phone only — " +
-                            "it is never sent to us.\n\nYou can change this later in phone Settings.")
-                    .setPositiveButton("Allow", new DialogInterface.OnClickListener() {
-                        @Override public void onClick(DialogInterface d, int w) { requestAlertPermissions(); }
-                    })
-                    .setNegativeButton("Not now", null)
-                    .show();
+            BrandDialog.Options o = new BrandDialog.Options();
+            o.titleText = "Stay updated with Smile Food";
+            o.messageText = "Allow notifications to receive restaurant announcements and special offers.\n\n" +
+                    "Allow location so we can notify you when you enter an area where the restaurant " +
+                    "has a special message for you. Your location is checked on your phone only — " +
+                    "it is never sent to us.\n\nYou can change this later in phone Settings.";
+            o.primary = "Allow";
+            o.onPrimary = new Runnable() {
+                @Override public void run() { requestAlertPermissions(); }
+            };
+            o.secondary = "Not now";
+            showBrand(o);
         } catch (Exception ignore) {
         }
     }
@@ -232,8 +244,8 @@ public class MainActivity extends Activity {
         try {
             requestPermissions(need, REQ_PERMS);
         } catch (Exception e) {
-            Toast.makeText(this, "Could not ask for permissions. You can allow them in phone Settings → Smile Food.",
-                    Toast.LENGTH_LONG).show();
+            BrandUi.toast(this, "Could not ask for permissions. You can allow them in phone Settings → Smile Food.",
+                    false, TOAST_BOTTOM_DP);
         }
     }
 
@@ -245,16 +257,17 @@ public class MainActivity extends Activity {
         if (locOff) msg.append("• Location — offers shown when you enter a special area (your location is never sent to us).\n");
         final boolean onlyNotif = notifOff && !locOff;
         try {
-            new AlertDialog.Builder(this)
-                    .setTitle("Turn on Smile Food alerts")
-                    .setMessage(msg.toString().trim())
-                    .setPositiveButton("Open settings", new DialogInterface.OnClickListener() {
-                        @Override public void onClick(DialogInterface d, int w) {
-                            if (onlyNotif) openNotificationSettings(); else openAppDetailsSettings();
-                        }
-                    })
-                    .setNegativeButton("Later", null)
-                    .show();
+            BrandDialog.Options o = new BrandDialog.Options();
+            o.titleText = "Turn on Smile Food alerts";
+            o.messageText = msg.toString().trim();
+            o.primary = "Open settings";
+            o.onPrimary = new Runnable() {
+                @Override public void run() {
+                    if (onlyNotif) openNotificationSettings(); else openAppDetailsSettings();
+                }
+            };
+            o.secondary = "Later";
+            showBrand(o);
         } catch (Exception ignore) {
         }
     }
@@ -265,8 +278,8 @@ public class MainActivity extends Activity {
         if (CustomerAlertService.hasNotificationPermission(this) && !sp.getBoolean("welcome_shown", false)) {
             sp.edit().putBoolean("welcome_shown", true).apply();
             CustomerAlertService.postWelcome(this);
-            Toast.makeText(this, "Notifications are on — you'll get announcements and nearby offers here.",
-                    Toast.LENGTH_LONG).show();
+            BrandUi.toast(this, "Notifications are on — you'll get announcements and nearby offers here.",
+                    true, TOAST_BOTTOM_DP);
         }
         ensureBatteryExemption(sp);
     }
@@ -281,13 +294,13 @@ public class MainActivity extends Activity {
         if (notif) {
             onAlertsReady(sp);
             if (!loc) {
-                Toast.makeText(this, "Announcements are on. Allow location in Settings to get offers when you enter an area.",
-                        Toast.LENGTH_LONG).show();
+                BrandUi.toast(this, "Announcements are on. Allow location in Settings to get offers when you enter an area.",
+                        true, TOAST_BOTTOM_DP);
             }
         } else {
             sp.edit().putLong("perm_prompt", System.currentTimeMillis()).apply();
-            Toast.makeText(this, "Notifications are off. You can turn them on in phone Settings → Smile Food.",
-                    Toast.LENGTH_LONG).show();
+            BrandUi.toast(this, "Notifications are off. You can turn them on in phone Settings → Smile Food.",
+                    false, TOAST_BOTTOM_DP);
         }
     }
 
@@ -313,20 +326,22 @@ public class MainActivity extends Activity {
         if (now - sp.getLong("batt_prompt", 0L) < 6L * 3600L * 1000L) return; // ask at most every 6 hours
         sp.edit().putLong("batt_prompt", now).apply();
         try {
-            new AlertDialog.Builder(this)
-                    .setTitle("Keep offers & announcements coming")
-                    .setMessage("Your phone can stop background apps to save battery, which stops Smile Food " +
-                            "from checking for announcements and area offers when the app is closed.\n\n" +
-                            "Tap Allow background and choose Allow / Unrestricted. On Xiaomi, Huawei, Oppo " +
-                            "or Vivo also tap Autostart and turn Smile Food on.")
-                    .setPositiveButton("Allow background", new DialogInterface.OnClickListener() {
-                        @Override public void onClick(DialogInterface d, int w) { requestBatteryExemption(); }
-                    })
-                    .setNeutralButton("Autostart", new DialogInterface.OnClickListener() {
-                        @Override public void onClick(DialogInterface d, int w) { openAutostartSettings(); }
-                    })
-                    .setNegativeButton("Later", null)
-                    .show();
+            BrandDialog.Options o = new BrandDialog.Options();
+            o.titleText = "Keep offers & announcements coming";
+            o.messageText = "Your phone can stop background apps to save battery, which stops Smile Food " +
+                    "from checking for announcements and area offers when the app is closed.\n\n" +
+                    "Tap Allow background and choose Allow / Unrestricted. On Xiaomi, Huawei, Oppo " +
+                    "or Vivo also tap Autostart and turn Smile Food on.";
+            o.primary = "Allow background";
+            o.onPrimary = new Runnable() {
+                @Override public void run() { requestBatteryExemption(); }
+            };
+            o.secondary = "Autostart";
+            o.onSecondary = new Runnable() {
+                @Override public void run() { openAutostartSettings(); }
+            };
+            o.neutral = "Later";
+            showBrand(o);
         } catch (Exception ignore) {
         }
     }
@@ -403,8 +418,8 @@ public class MainActivity extends Activity {
                 sp.edit().putBoolean("batt_ok", true).apply();
                 CustomerAlertService.start(this);
                 CustomerAlertService.postBackgroundReady(this);
-                Toast.makeText(this, "Background alerts enabled — you'll get announcements and area offers when the app is closed.",
-                        Toast.LENGTH_LONG).show();
+                BrandUi.toast(this, "Background alerts enabled — you'll get announcements and area offers when the app is closed.",
+                        true, TOAST_BOTTOM_DP);
             } else if (sp.getBoolean("welcome_shown", false) && !CustomerAlertService.hasLocationPermission(this)) {
                 // Permission may have been granted in Settings while the app was in the background.
                 CustomerAlertService.start(this);
@@ -436,6 +451,10 @@ public class MainActivity extends Activity {
         if (updateDialog != null) {
             try { updateDialog.dismiss(); } catch (Exception ignore) { }
             updateDialog = null;
+        }
+        if (brandDialog != null) {
+            try { brandDialog.dismiss(); } catch (Exception ignore) { }
+            brandDialog = null;
         }
         if (web != null) {
             web.removeJavascriptInterface("AndroidApp");
@@ -544,20 +563,19 @@ public class MainActivity extends Activity {
             msg.append("Tap Update now to download the new version, then open the downloaded file to install it. Your data is kept.");
 
             final String updateUrl = APK_URL + "?v=" + remoteCode;
-            updateDialog = new AlertDialog.Builder(this)
-                    .setTitle("Update available")
-                    .setMessage(msg.toString())
-                    .setPositiveButton("Update now", new DialogInterface.OnClickListener() {
-                        @Override public void onClick(DialogInterface d, int w) {
-                            openExternalUrl(Uri.parse(updateUrl));
-                        }
-                    })
-                    .setNegativeButton("Later", null)
-                    .create();
+            BrandDialog.Options o = new BrandDialog.Options();
+            o.kickerText = remoteName.isEmpty() ? "Smile Food" : "New version · " + remoteName;
+            o.titleText = "Update available";
+            o.messageText = msg.toString();
+            o.primary = "Update now";
+            o.onPrimary = new Runnable() {
+                @Override public void run() { openExternalUrl(Uri.parse(updateUrl)); }
+            };
+            o.secondary = "Later";
+            updateDialog = BrandDialog.show(this, o);
             updateDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
                 @Override public void onDismiss(DialogInterface d) { updateDialog = null; }
             });
-            updateDialog.show();
         } catch (Exception ignore) {
         }
     }
@@ -572,6 +590,21 @@ public class MainActivity extends Activity {
                 @Override public void run() { openExternalUrl(Uri.parse(url)); }
             });
         }
+
+        /** Opens the in-app notification history (bell button in the site header). */
+        @JavascriptInterface
+        public void openHistory(final String lang) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Intent i = new Intent(MainActivity.this, HistoryActivity.class);
+                        i.putExtra("lang", lang == null ? "en" : lang);
+                        startActivity(i);
+                    } catch (Exception ignore) {
+                    }
+                }
+            });
+        }
     }
 
     private void openExternalUrl(Uri uri) {
@@ -580,7 +613,7 @@ public class MainActivity extends Activity {
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "No app can open this link", Toast.LENGTH_SHORT).show();
+            BrandUi.toast(this, "No app can open this link", false, TOAST_BOTTOM_DP);
         } catch (Exception e) {
             // ignore any other intent error
         }

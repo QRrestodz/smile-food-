@@ -1,5 +1,5 @@
 {
-  "versionCode": 5,
-  "versionName": "1.3.1",
-  "notes": "Notifications now show the Smile Food logo (chef-hat smiley) in the status bar and the full-colour restaurant logo in the notification shade."
+  "versionCode": 6,
+  "versionName": "1.4.0",
+  "notes": "New: Alerts history (bell button) keeps announcements and nearby offers even if you clear the notification bar — messages disappear when the restaurant deletes them. The update and permission prompts now have the new Smile Food design."
 }

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="dz.smilefood.app"
-    android:versionCode="5"
-    android:versionName="1.3.1">
+    android:versionCode="6"
+    android:versionName="1.4.0">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
@@ -45,6 +45,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- In-app notification history (bell button in the site header): keeps announcements
+             and nearby offers the customer received, synced with the restaurant's active feed. -->
+        <activity
+            android:name=".HistoryActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" />
 
         <!-- Always-on watcher for announcements & area offers (foreground service + notification).
              specialUse is used on Android 14+ (no 6-hour dataSync timeout, allowed after reboot);

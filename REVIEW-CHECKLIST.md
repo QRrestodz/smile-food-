@@ -113,6 +113,7 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 - [ ] Tapping the file offers to install it (after allowing “Install unknown apps” once).
 - [ ] App icon = smiling chef hat on deep red (v2.2.0); opens straight to the admin login (no address bar).
 - [ ] In-app update (v2.2.0+): temporarily set `admin-app/version.json` `versionCode` higher than the installed app (e.g. `99`) and deploy, or test after a real release → opening the app shows **Update available** with your version and the notes, **Update now** opens the APK download in the browser, **Later** closes it and the app keeps working. With the matching `versionCode` no dialog appears; offline no error appears. Restore/redeploy the real `version.json` afterwards.
+- [ ] Branded prompts (v2.4.0+): the **Update available** card and the *Allow notifications* / *Keep order alerts running* dialogs show the Smile Food design (rounded cream card, deep-red header with the restaurant logo, gold primary button, outlined secondary buttons); status messages slide in as rounded coloured bars at the bottom instead of plain grey toasts.
 - [ ] Log in → dashboard loads; orders arrive and the chime plays.
 - [ ] (New version 2.0.1) Re-download the APK and install it over the old app, open it once,
       and tap **Allow** for notifications → toast “Order alerts are on…”; a permanent
@@ -174,6 +175,10 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
 - [ ] Announcement, area-offer, welcome and ongoing notifications (v1.3.1+) show the restaurant
       logo: the white chef-hat smiley silhouette in the status bar and the full-colour red
       restaurant logo in the notification shade.
+- [ ] Branded prompts (v1.4.0+): the **Stay updated**, **Turn on alerts**, **Keep alerts running** and **Update available** cards show the Smile Food design (rounded cream card, deep-red header with the restaurant logo, gold primary button, outlined secondary buttons); status messages slide in as rounded coloured bars above the call bar.
+- [ ] Alerts history (v1.4.0+): the welcome header and the menu header show a bell button **Alerts / Alertes / التنبيهات** inside the app (hidden in desktop browsers); tapping it opens the Notifications screen in the site's current language (EN / FR / AR, right-to-left in Arabic); with nothing received yet it shows the “No notifications yet” card and a Back button.
+- [ ] Share an announcement → when it notifies, swipe it away from the notification bar → open the bell → the message is still listed (kind chip “Announcement”, time). An area offer appears as “Nearby offer”.
+- [ ] In the admin dashboard **Stop** (or **Delete**) that message → within ~10 seconds it disappears from the history screen and any copy still in the notification bar is removed; **Resume** (after Stop) → it notifies again. Messages still active when updating from v1.3.x appear in the history.
 - [ ] If the battery dialog appears → **Allow background** → allow the system prompt (Xiaomi /
       Huawei / Oppo / Vivo: also **Autostart**) → returning shows *“Background alerts are on…”*.
 - [ ] With the customer app **swiped away**, tap **Share** on an announcement in the admin
@@ -184,8 +189,9 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
       km² and tap **Share in this area** → if the phone is already inside the circle it notifies
       within seconds; otherwise move into the circle (or set the center on the phone's position)
       → it notifies once on entering. Customers outside the circle get nothing.
-- [ ] **Stop** a message in the admin list → nobody new is notified; **Resume** → it sends again.
-      **Delete** removes it from the list and the feed.
+- [ ] **Stop** a message in the admin list → nobody new is notified and within ~10 seconds it
+      vanishes from customers' Alerts history and notification bar; **Resume** → it sends again.
+      **Delete** removes it from the list, the feed and the customers' history.
 - [ ] Deny notifications → no alert appears; next day (or next launch) the app offers **Open
       settings**. Deny location only → announcements still arrive, area offers do not.
 - [ ] Reboot the phone → an active announcement shared afterwards still notifies (the boot
