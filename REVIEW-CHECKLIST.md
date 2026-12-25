@@ -118,6 +118,9 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
       and tap **Allow** for notifications → toast “Order alerts are on…”; a permanent
       “Order alerts are on — watching for new orders” notification appears in the status bar.
       If notifications were denied earlier, a dialog offers **Open settings**.
+- [ ] Notifications (v2.3.1+) show the restaurant logo: the status bar shows the white chef-hat
+      smiley silhouette and the notification shade shows the full-colour red restaurant logo on
+      the order alert and on the ongoing “Smile Food Admin” notification.
 - [ ] A *“Keep order alerts running”* dialog appears → **Allow background** → allow the system
       prompt (on Xiaomi/Huawei/Oppo/Vivo also tap **Autostart** and enable Smile Food Admin) →
       toast “Background alerts enabled…” and a test alert plays the notification sound.
@@ -168,6 +171,9 @@ Preview: `$env:PORT='54322'; $env:MOCK_STATIC_ONLY='1'; node dev/mock-server.mjs
       approximate) → a welcome notification *“Notifications are on — announcements and nearby
       offers…”* appears and a quiet ongoing *“Smile Food — Announcements & nearby offers are
       on”* stays in the status bar.
+- [ ] Announcement, area-offer, welcome and ongoing notifications (v1.3.1+) show the restaurant
+      logo: the white chef-hat smiley silhouette in the status bar and the full-colour red
+      restaurant logo in the notification shade.
 - [ ] If the battery dialog appears → **Allow background** → allow the system prompt (Xiaomi /
       Huawei / Oppo / Vivo: also **Autostart**) → returning shows *“Background alerts are on…”*.
 - [ ] With the customer app **swiped away**, tap **Share** on an announcement in the admin

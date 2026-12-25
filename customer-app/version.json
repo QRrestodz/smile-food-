@@ -1,5 +1,5 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3.0",
-  "notes": "New: get restaurant announcements and special offers as notifications — including offers shown when you enter a special area. Allow notifications and location when asked."
+  "versionCode": 5,
+  "versionName": "1.3.1",
+  "notes": "Notifications now show the Smile Food logo (chef-hat smiley) in the status bar and the full-colour restaurant logo in the notification shade."
 }

@@ -13,6 +13,9 @@ boot, ignore battery optimizations (optional, asked to keep alerts running).
 What the app adds on top of the website:
 
 - own launcher icon (chef-hat emblem) + full-screen view (no address bar, no browser)
+- **Branded notifications (v1.3.1+):** the status bar shows the restaurant logo as a white
+  silhouette (the chef-hat smiley — Android only allows single-colour status icons) and the
+  notification shade shows the full-colour restaurant logo as the large icon
 - **Announcements & nearby offers (v1.3.0+):** background notifications from the restaurant
   (see below)
 - **Call us** numbers open the phone dialer, **WhatsApp** opens WhatsApp, map links open Maps
@@ -81,9 +84,10 @@ customer-app/
 │   ├── CustomerAlertService.java       foreground service: polls the feed every 10 s + location checks + notifications
 │   ├── AlertApi.java                   HTTPS call to the Supabase RPC public.customer_messages_feed
 │   └── CustomerBootReceiver.java       restarts the watcher after reboot / app update + 15-min watchdog
-├── res/mipmap-*/ic_launcher.png        launcher icons
-├── res/drawable/ic_stat_smile.xml      notification icon
+├── res/mipmap-*/ic_launcher.png        launcher icons (also the notification large icon)
+├── res/drawable-*/ic_stat_smile.png    notification status-bar logo (white silhouette of the logo)
 ├── tools/make-icons.ps1, icon-source.png    icon generator
+├── tools/make-notif-icons.py           regenerates res/drawable-*/ic_stat_smile.png from icon-source.png (Pillow + numpy)
 ├── version.json                        latest version for the in-app update prompt
 ├── build.ps1                           build + sign (aapt2, javac, d8, zipalign, apksigner)
 └── SmileFood.apk                       built app

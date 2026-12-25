@@ -1,5 +1,5 @@
 {
-  "versionCode": 11,
-  "versionName": "2.3.0",
-  "notes": "New Announcements tab: share announcements and area messages to customers, and use your location in the area form."
+  "versionCode": 12,
+  "versionName": "2.3.1",
+  "notes": "Notifications now show the Smile Food logo (chef-hat smiley) in the status bar and the full-colour restaurant logo in the notification shade."
 }

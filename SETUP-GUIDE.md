@@ -258,7 +258,9 @@ The dashboard can be installed as a real app on Android (about 110 KB, Android 7
     watching for new orders” notification stays in the status bar while the watcher runs
     (required by Android); it changes to *connection problem* if the phone is offline.
   - Each new order plays the phone’s **normal notification sound**, vibrates in a distinct
-    pattern and shows the pop-up notification. After installing version 2.0.1 the app posts one
+    pattern and shows the pop-up notification. The status bar shows the **Smile Food logo**
+    (chef-hat smiley, single-colour as Android requires) and the notification shade shows the
+    full-colour restaurant logo next to the alert. After installing version 2.0.1 the app posts one
     **“Order alerts are working”** test alert. To test anytime: pull down the status bar, expand
     the ongoing notification and tap **Test sound**, or tap **Test alert** in the dashboard
     header. If even that is silent, check that notification volume is not zero and that Do Not
@@ -304,7 +306,9 @@ Customers can install the menu & online ordering as an app too (about 97 KB, And
   (“Smile Food — Announcements & nearby offers are on”) and checks the restaurant's messages
   every ~10 seconds, even when the app is closed or swiped away:
   - **Announcements** from the dashboard's Announcements tab appear as notifications with the
-    phone's normal notification sound and vibration.
+    phone's normal notification sound and vibration. The status bar shows the **Smile Food
+    logo** (chef-hat smiley, single-colour as Android requires) and the notification shade
+    shows the full-colour restaurant logo next to the message.
   - **Area messages** appear once when the phone is inside the circle set in the dashboard.
     Location is checked on the phone only and never sent to any server. If location is denied,
     announcements still work but area offers do not.
@@ -325,7 +329,7 @@ Customers can install the menu & online ordering as an app too (about 97 KB, And
 `versionCode` and `versionName` in both files, change the `notes` text if wanted, run
 `build.ps1` in that folder, commit and push. Apps running v1.2.0 / v2.2.0 or newer then ask
 users to update automatically; apps installed before that need one manual reinstall first.
-Current versions: customer app **1.3.0** (versionCode 4), admin app **2.3.0** (versionCode 11).
+Current versions: customer app **1.3.1** (versionCode 5), admin app **2.3.1** (versionCode 12).
 
 ## 4. Menu & price edits — what’s possible
 

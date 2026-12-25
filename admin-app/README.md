@@ -12,6 +12,9 @@ Announcements tab's area-message form — never sent to the server).
 What the app adds on top of opening the site in a browser:
 
 - its own icon + launch screen (no address bar) — looks and feels like a native app
+- **Branded notifications (v2.3.1+):** the status bar shows the restaurant logo as a white
+  silhouette (the chef-hat smiley — Android only allows single-colour status icons) and the
+  notification shade shows the full-colour restaurant logo as the large icon
 - **Announcements tab** with the location picker: the dashboard's **Use my location** button
   works inside the app (the app asks for location permission the first time you tap it; you can
   also type coordinates or use the saved restaurant location)
@@ -134,9 +137,10 @@ admin-app/
 │   ├── WatchApi.java            HTTPS call to the Supabase RPC public.watch_orders (plain HttpClient)
 │   ├── BootReceiver.java        restarts the watcher after reboot / app update + 15-min watchdog
 │   └── TestAlertReceiver.java   "Test sound" action on the ongoing notification
-├── res/mipmap-*/ic_launcher.png launcher icons
-├── res/drawable/ic_stat_smile.xml notification icon
+├── res/mipmap-*/ic_launcher.png launcher icons (also the notification large icon)
+├── res/drawable-*/ic_stat_smile.png notification status-bar logo (white silhouette of the logo)
 ├── tools/make-icons.ps1, icon-source.png icon generator
+├── tools/make-notif-icons.py     regenerates res/drawable-*/ic_stat_smile.png from icon-source.png (Pillow + numpy)
 ├── version.json                  latest version for the in-app update prompt
 ├── build.ps1                    build + sign (aapt2, javac, d8, zipalign, apksigner)
 └── SmileFoodAdmin.apk           built app (served at /smile-food-/admin-app/…)

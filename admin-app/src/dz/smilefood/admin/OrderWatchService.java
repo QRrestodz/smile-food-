@@ -9,6 +9,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.drawable.Icon;
 import android.media.AudioAttributes;
 import android.net.Uri;
@@ -347,6 +349,8 @@ public class OrderWatchService extends Service {
                     .setVisibility(Notification.VISIBILITY_PUBLIC)
                     .setShowWhen(true)
                     .setWhen(System.currentTimeMillis());
+            Bitmap logo = logoBitmap(ctx);
+            if (logo != null) b.setLargeIcon(logo); // full-colour restaurant logo in the notification shade
             if (Build.VERSION.SDK_INT < 26) {
                 // Android 7: no notification channels — set the normal notification sound + vibration.
                 Uri sound = Settings.System.DEFAULT_NOTIFICATION_URI;
@@ -396,6 +400,8 @@ public class OrderWatchService extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(ctx, CH_SERVICE)
                 : new Notification.Builder(ctx);
+        Bitmap logo = logoBitmap(ctx);
+        if (logo != null) b.setLargeIcon(logo);
         return b.setSmallIcon(R.drawable.ic_stat_smile)
                 .setContentTitle("Smile Food Admin")
                 .setContentText(text)
@@ -407,6 +413,15 @@ public class OrderWatchService extends Service {
                 .setCategory(Notification.CATEGORY_SERVICE)
                 .setPriority(Notification.PRIORITY_MIN)
                 .build();
+    }
+
+    /** The full-colour restaurant logo (launcher icon) shown as the notification's large icon. */
+    private static Bitmap logoBitmap(Context ctx) {
+        try {
+            return BitmapFactory.decodeResource(ctx.getResources(), R.mipmap.ic_launcher);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static String fmtMoney(double v) {
